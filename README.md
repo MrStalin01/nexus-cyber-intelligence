@@ -27,7 +27,8 @@ que falta. Plataforma objetivo prioritaria: **Kali Linux, Debian y Ubuntu**.
 | IP Intelligence: RDAP, IPinfo, Shodan InternetDB, Tor, AbuseIPDB, VirusTotal, OTX; mapa offline; caché e historial | ✅ |
 | DNS & Domains: registros, SPF/DMARC/CAA, DNSSEC, RDAP, crt.sh, certificado TLS, Subfinder | ✅ |
 | OSINT: Sherlock, theHarvester (pasivo), Photon (con alcance), SpiderFoot y OSINT Framework como servicios locales | ✅ (Recon-ng, Amass, grafo de relaciones: pendientes) |
-| Módulos Web, CTI, Geo, Forensics, Utilities | ⏳ Fase 4 (la página muestra qué incluirá y el estado de sus herramientas) |
+| Threat Intelligence: IOC en abuse.ch (ThreatFox, URLhaus, MalwareBazaar), OTX, VirusTotal, AbuseIPDB, MISP y OpenCTI propios; MITRE ATT&CK local | ✅ |
+| Módulos Web, Geo, Forensics, Utilities | ⏳ Fase 4 (la página muestra qué incluirá y el estado de sus herramientas) |
 | Informes PDF/HTML/JSON/CSV | ⏳ Fase 5 |
 
 ## Instalación (Kali / Debian / Ubuntu)

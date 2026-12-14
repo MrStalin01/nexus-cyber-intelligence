@@ -7,6 +7,7 @@ import ipaddress
 from datetime import timedelta
 from typing import Any
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
@@ -273,3 +274,169 @@ async def cached_domain(domain: str, _: CurrentUser = Depends(get_current_user),
     ordered = [_entry(s, d, rows[s.id].status, rows[s.id], cached=True) if s.id in rows
                else _entry(s, d, "skipped", error="Sin datos guardados.") for s in dom.DOMAIN_SOURCES.values()]
     return {"domain": d, "sources": ordered, "summary": summarize_domain(ordered), "queried_at": max(r.fetched_at for r in rows.values())}
+
+
+# ------------------------------------------------------------- threat intel ----
+from urllib.parse import quote, urlparse  # noqa: E402
+
+from nexus.intel import threat  # noqa: E402
+
+
+class IocQuery(BaseModel):
+    indicator: str = Field(..., max_length=2048)
+    refresh: bool = False
+    sources: list[str] | None = None
+
+
+def _classify_ioc(v: str) -> tuple[str, str]:
+    try:
+        return threat.classify_indicator(v)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+
+
+def _threat_view(kind: str, value: str, ordered: list[dict[str, Any]], srcs: dict[str, ipintel.Source]) -> dict[str, Any]:
+    for r in ordered:
+        tpl = srcs[r["id"]].link
+        r["link"] = tpl.format(ip=quote(value, safe="")) if tpl else None
+    info: dict[str, Any] = {"type": kind}
+    if kind == "ip":
+        info.update(ipintel.classify(value))
+    return {"indicator": value, "type": kind, "info": info, "sources": ordered, "summary": threat.summarize_threat(kind, ordered)}
+
+
+@router.get("/threat/sources")
+async def threat_sources(request: Request, _: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> list[dict]:
+    out = []
+    for s in threat.CATALOG:
+        out.append({**s, "configured": bool(await get_secret(request, db, s["provider"])) if s["provider"] else None})
+    return out
+
+
+@router.post("/threat")
+async def lookup_threat(body: IocQuery, request: Request, user: CurrentUser = Depends(require_role("analyst")),
+                        db: AsyncSession = Depends(get_db)) -> dict:
+    kind, value = _classify_ioc(body.indicator)
+    srcs, private_ok = threat.sources_for(kind)
+    if body.sources and set(body.sources) - set(srcs):
+        raise HTTPException(422, "Fuentes desconocidas o no aplicables a este tipo de indicador.")
+    internal = False
+    if kind == "ip":
+        internal = not ipintel.classify(value)["is_public"]
+    elif kind in ("domain", "url"):
+        host = value if kind == "domain" else (urlparse(value).hostname or "")
+        internal = host.rsplit(".", 1)[-1] in _LOCAL_TLDS or _is_private_host(host)
+    ordered = await _run_lookup(request, db, user, "ioc", value, body.refresh, body.sources, srcs,
+                                lambda src: "Indicador interno: sólo se consulta en tus instancias propias (MISP/OpenCTI)."
+                                if internal and not private_ok[src.id] else None)
+    await audit(db, "intel.threat", username=user.username, target=value[:200], ip=client_ip(request),
+                details={"type": kind, "refresh": body.refresh, "queried": [x["id"] for x in ordered if not x["cached"] and x["status"] != "skipped"]})
+    return {**_threat_view(kind, value, ordered, srcs), "queried_at": utcnow()}
+
+
+def _is_private_host(host: str) -> bool:
+    try:
+        return not ipaddress.ip_address(host).is_global
+    except ValueError:
+        return False
+
+
+@router.get("/threat/history")
+async def threat_history(_: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+                         limit: int = Query(50, ge=1, le=500)) -> list[dict]:
+    q = (select(IntelCache.value, func.max(IntelCache.fetched_at)).where(IntelCache.kind == "ioc")
+         .group_by(IntelCache.value).order_by(func.max(IntelCache.fetched_at).desc()).limit(limit))
+    out = []
+    for value, last in (await db.execute(q)).all():
+        rows = (await db.execute(select(IntelCache).where(IntelCache.kind == "ioc", IntelCache.value == value))).scalars().all()
+        try:
+            kind, _ = threat.classify_indicator(value)
+        except ValueError:
+            continue
+        res = [{"id": r.source, "status": r.status, "data": r.data} for r in rows]
+        s = threat.summarize_threat(kind, res)
+        out.append({"indicator": value, "type": kind, "last": last, "verdict": s["verdict"], "malware": s["malware"][:3]})
+    return out
+
+
+@router.get("/threat/lookup")
+async def cached_threat(indicator: str = Query(..., max_length=2048), _: CurrentUser = Depends(get_current_user),
+                        db: AsyncSession = Depends(get_db)) -> dict:
+    """Sólo lo guardado en caché (no consulta fuentes externas)."""
+    kind, value = _classify_ioc(indicator)
+    srcs, _p = threat.sources_for(kind)
+    rows = {r.source: r for r in (await db.execute(select(IntelCache).where(IntelCache.kind == "ioc", IntelCache.value == value))).scalars()}
+    if not rows:
+        raise HTTPException(404, "Este indicador no se ha consultado todavía.")
+    ordered = [_entry(s, value, rows[s.id].status, rows[s.id], cached=True) if s.id in rows
+               else _entry(s, value, "skipped", error="Sin datos guardados.") for s in srcs.values()]
+    return {**_threat_view(kind, value, ordered, srcs), "queried_at": max(r.fetched_at for r in rows.values())}
+
+
+# ---------------------------------------------------------------- MITRE ATT&CK ----
+from nexus.intel import attack as attk  # noqa: E402
+
+
+class AttackDownload(BaseModel):
+    confirm: bool = False
+
+
+def _attack_idx(request: Request) -> dict[str, Any]:
+    idx = request.app.state.attack.load()
+    if idx is None:
+        raise HTTPException(409, "ATT&CK no está descargado. Un administrador puede descargarlo desde Threat Intelligence → ATT&CK.")
+    return idx
+
+
+@router.get("/attack")
+async def attack_status(request: Request, _: CurrentUser = Depends(get_current_user)) -> dict:
+    return request.app.state.attack.status()
+
+
+@router.post("/attack/download")
+async def attack_download(body: AttackDownload, request: Request, admin: CurrentUser = Depends(require_role("admin")),
+                          db: AsyncSession = Depends(get_db)) -> dict:
+    store = request.app.state.attack
+    if not body.confirm:
+        # Plan: qué se descarga, de dónde, cuánto ocupa y dónde se guarda. Requiere confirmación explícita.
+        return {"confirm_required": True, **store.status()}
+    try:
+        st = await store.download(utcnow().isoformat(), transport=getattr(request.app.state, "attack_transport", None))
+    except (httpx.HTTPError, RuntimeError, ValueError) as exc:
+        await audit(db, "intel.attack.download", username=admin.username, ip=client_ip(request), outcome="error", details={"error": str(exc)[:300]})
+        raise HTTPException(502, f"No se pudo descargar ATT&CK: {exc}") from None
+    await audit(db, "intel.attack.download", username=admin.username, ip=client_ip(request), details={"version": st.get("version")})
+    return st
+
+
+@router.get("/attack/matrix")
+async def attack_matrix(request: Request, _: CurrentUser = Depends(get_current_user)) -> dict:
+    idx = _attack_idx(request)
+    return {"version": idx.get("version"), "modified": idx.get("modified"), "tactics": attk.matrix(idx)}
+
+
+@router.get("/attack/techniques")
+async def attack_techniques(request: Request, q: str = Query("", max_length=100), tactic: str | None = Query(None, max_length=60),
+                            _: CurrentUser = Depends(get_current_user)) -> list[dict]:
+    return attk.search(_attack_idx(request), q, tactic)
+
+
+@router.get("/attack/techniques/{tid}")
+async def attack_technique(tid: str, request: Request, _: CurrentUser = Depends(get_current_user)) -> dict:
+    t = attk.technique(_attack_idx(request), tid)
+    if t is None:
+        raise HTTPException(404, "Técnica no encontrada en la versión descargada de ATT&CK.")
+    return t
+
+
+@router.get("/attack/groups")
+async def attack_groups(request: Request, q: str = Query("", max_length=100), _: CurrentUser = Depends(get_current_user)) -> list[dict]:
+    return attk.groups(_attack_idx(request), q)
+
+
+@router.get("/attack/groups/{gid}")
+async def attack_group(gid: str, request: Request, _: CurrentUser = Depends(get_current_user)) -> dict:
+    g = attk.group(_attack_idx(request), gid)
+    if g is None:
+        raise HTTPException(404, "Grupo no encontrado.")
+    return g

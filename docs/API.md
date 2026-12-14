@@ -71,7 +71,7 @@ POST /api/jobs
 | Método | Ruta | Rol | Descripción |
 |---|---|---|---|
 | GET | `/api/settings/providers` | viewer | Catálogo con estado (nunca devuelve la clave, sólo los 4 últimos caracteres) |
-| PUT | `/api/settings/providers/{id}` | admin | `{api_key, test=true}`; cifra, guarda y prueba |
+| PUT | `/api/settings/providers/{id}` | admin | `{api_key, test=true}` (MISP/OpenCTI: además `url` y `verify_tls`); cifra, guarda y prueba |
 | POST | `/api/settings/providers/{id}/test` | analyst | Repite la prueba real |
 | DELETE | `/api/settings/providers/{id}` | admin | Elimina la clave |
 
@@ -87,3 +87,12 @@ POST /api/jobs
 | POST | `/api/intel/domain` | analyst | `{domain, refresh?, sources?}`: DNS, RDAP, crt.sh, TLS (caché 24 h) |
 | GET | `/api/intel/domain/history` | viewer | Dominios consultados |
 | GET | `/api/intel/domain/{domain}` | viewer | Sólo datos guardados |
+| POST | `/api/intel/threat` | analyst | `{indicator, refresh?, sources?}`: IP, dominio, URL o hash en ThreatFox, URLhaus, MalwareBazaar, OTX, VirusTotal, AbuseIPDB, MISP, OpenCTI (caché 24 h) |
+| GET | `/api/intel/threat/sources` | viewer | Fuentes CTI, tipos admitidos y si tienen clave |
+| GET | `/api/intel/threat/history` | viewer | Indicadores consultados con su resultado |
+| GET | `/api/intel/threat/lookup?indicator=` | viewer | Sólo datos guardados |
+| GET | `/api/intel/attack` | viewer | Estado del dataset ATT&CK (versión, fecha, origen, licencia) |
+| POST | `/api/intel/attack/download` | admin | Sin `confirm`: devuelve el plan. Con `{confirm: true}`: descarga el bundle oficial y genera el índice |
+| GET | `/api/intel/attack/matrix` | viewer | Tácticas con sus técnicas |
+| GET | `/api/intel/attack/techniques?q=&tactic=` · `/techniques/{id}` | viewer | Búsqueda y ficha de técnica (grupos, software, mitigaciones) |
+| GET | `/api/intel/attack/groups?q=` · `/groups/{id}` | viewer | Grupos y sus técnicas |

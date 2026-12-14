@@ -11,8 +11,6 @@ import type { NavItem } from "@/components/nav";
 const MODULES: Record<string, { phase: string; features: string[]; tools: string[] }> = {
   websec: { phase: "Fase 4.6", tools: ["zap", "nikto", "nuclei", "shannon"],
     features: ["Cabeceras HTTP y TLS", "Tecnologías y versiones", "Configuraciones inseguras", "Vulnerabilidades conocidas (plantillas no intrusivas por defecto)", "Shannon en modo sólo análisis", "Clasificación por criticidad e informes"] },
-  cti: { phase: "Fase 4.5", tools: ["cti360"],
-    features: ["Repositorio local de IOC (IP, dominios, hashes, URL)", "abuse.ch, OTX, VirusTotal, AbuseIPDB", "MITRE ATT&CK local", "MISP y OpenCTI si hay instancia", "Radar CTI 360 (cuando se repare el paquete original)", "Mapas y gráficos de amenazas"] },
   geo: { phase: "Fase 4.7", tools: ["gods-eye-view"],
     features: ["God's Eye View como servicio gestionado (globo 3D, satélites, vuelos, barcos)", "Mapa propio con IP investigadas, IOC por país y hosts", "Capas geográficas"] },
   forensics: { phase: "Fase 4.8", tools: ["exiftool"],

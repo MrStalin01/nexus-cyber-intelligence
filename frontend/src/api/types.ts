@@ -40,7 +40,7 @@ export interface SystemStatus {
 export interface Provider {
   id: string; name: string; category: string; used_by: string[]; docs: string; signup: string; free_tier: boolean; testable: boolean;
   notes: string; configured: boolean; hint: string | null; updated_at: string | null; last_test_at: string | null;
-  last_test_ok: boolean | null; last_test_message: string | null;
+  last_test_ok: boolean | null; last_test_message: string | null; fields?: string[];
 }
 
 export interface AuthorizedTarget {
@@ -87,7 +87,7 @@ export interface NmapResult {
 
 // IP Intelligence (backend: api/intel_routes.py)
 export interface IntelSourceResult {
-  id: string; name: string; what: string; provider: string | null; key_required: boolean; link: string;
+  id: string; name: string; what: string; provider: string | null; key_required: boolean; link: string | null;
   status: "ok" | "no_data" | "error" | "not_configured" | "skipped"; data: Record<string, unknown> | null;
   error: string | null; fetched_at: string | null; cached: boolean;
 }
@@ -118,3 +118,24 @@ export interface DomainLookup {
   };
 }
 export interface DomainHistoryRow { domain: string; last: string; registrar: string | null; expires: string | null; tls_days_left: number | null }
+
+// Threat Intelligence (backend: intel/threat.py, intel/attack.py)
+export type IocType = "ip" | "domain" | "url" | "md5" | "sha1" | "sha256";
+export interface ThreatLookup {
+  indicator: string; type: IocType; info: Record<string, unknown>; queried_at: string; sources: IntelSourceResult[];
+  summary: { verdict: "malicious" | "suspicious" | "clean" | "unknown"; signals: IpSignal[]; tags: string[]; malware: string[];
+    attack: { id: string; name: string }[]; answered: number; note: string };
+}
+export interface ThreatHistoryRow { indicator: string; type: IocType; last: string; verdict: ThreatLookup["summary"]["verdict"]; malware: string[] }
+export interface ThreatSourceInfo { id: string; name: string; provider: string | null; what: string; kinds: IocType[]; configured: boolean | null }
+export interface AttackStatus {
+  installed: boolean; source: string; url: string; license: string; size: string; location: string; confirm_required?: boolean;
+  name?: string; version?: string; modified?: string; downloaded_at?: string; counts?: Record<string, number>;
+}
+export interface AttackMatrix { version: string; modified: string; tactics: { id: string; shortname: string; name: string; techniques: { id: string; name: string; subs: number }[] }[] }
+export interface AttackRef { id: string; name: string; url?: string }
+export interface AttackTechnique {
+  id: string; name: string; url: string; is_sub: boolean; parent: string | null; parent_name?: string | null; tactics: string[]; platforms: string[];
+  description: string; modified: string; groups: AttackRef[]; software: AttackRef[]; mitigations: AttackRef[]; subtechniques: AttackRef[];
+}
+export interface AttackGroupRow { id: string; name: string; aliases: string[]; techniques: number; url: string }

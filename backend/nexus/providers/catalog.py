@@ -92,6 +92,43 @@ async def _github(c: httpx.AsyncClient, key: str) -> tuple[bool, str]:
     return False, _status_msg(r)
 
 
+def _instance(key: str) -> tuple[dict, httpx.AsyncClient | None]:
+    from nexus.intel.threat import parse_instance_key
+
+    cred = parse_instance_key(key)
+    if cred is None:
+        raise ValueError("Faltan la URL o la clave de la instancia.")
+    return cred, (None if cred["verify_tls"] else httpx.AsyncClient(timeout=15.0, verify=False))
+
+
+async def _misp(c: httpx.AsyncClient, key: str) -> tuple[bool, str]:
+    cred, own = _instance(key)
+    try:
+        r = await (own or c).get(f"{cred['url']}/servers/getVersion", headers={"Authorization": cred["api_key"], "Accept": "application/json"})
+    finally:
+        if own:
+            await own.aclose()
+    if r.status_code == 200 and isinstance(r.json(), dict) and r.json().get("version"):
+        return True, f"Conectado a MISP {r.json()['version']}."
+    return False, _status_msg(r)
+
+
+async def _opencti(c: httpx.AsyncClient, key: str) -> tuple[bool, str]:
+    cred, own = _instance(key)
+    try:
+        r = await (own or c).post(f"{cred['url']}/graphql", json={"query": "query { about { version } }"},
+                                  headers={"Authorization": f"Bearer {cred['api_key']}", "Content-Type": "application/json"})
+    finally:
+        if own:
+            await own.aclose()
+    if r.status_code == 200:
+        d = r.json()
+        if d.get("errors"):
+            return False, f"OpenCTI: {d['errors'][0].get('message', 'error')}"
+        return True, f"Conectado a OpenCTI {((d.get('data') or {}).get('about') or {}).get('version', '?')}."
+    return False, _status_msg(r)
+
+
 PROVIDERS: dict[str, Provider] = {p.id: p for p in [
     Provider("ipinfo", "IPinfo", "ip", ["IP Intelligence"], "https://ipinfo.io/developers", "https://ipinfo.io/signup", True, _ipinfo),
     Provider("abuseipdb", "AbuseIPDB", "ip", ["IP Intelligence", "Threat Intelligence"], "https://docs.abuseipdb.com", "https://www.abuseipdb.com/register", True, _abuseipdb),
@@ -100,6 +137,10 @@ PROVIDERS: dict[str, Provider] = {p.id: p for p in [
     Provider("censys", "Censys", "ip", ["IP Intelligence"], "https://docs.censys.com", "https://accounts.censys.io/register", True, None, "Prueba pendiente de implementar en la Fase 4 (API de la plataforma Censys)."),
     Provider("abusech", "abuse.ch (ThreatFox, URLhaus, MalwareBazaar)", "cti", ["Threat Intelligence", "CTI 360"], "https://abuse.ch/", "https://auth.abuse.ch/", True, _abusech),
     Provider("otx", "AlienVault OTX", "cti", ["Threat Intelligence", "CTI 360"], "https://otx.alienvault.com/api", "https://otx.alienvault.com/", True, _otx),
+    Provider("misp", "MISP (instancia propia)", "cti", ["Threat Intelligence"], "https://www.misp-project.org/openapi/", "https://www.misp-project.org/download/", True, _misp,
+             "URL de tu MISP y clave de autenticación (Event Actions → Automation).", ["url", "api_key"]),
+    Provider("opencti", "OpenCTI (instancia propia)", "cti", ["Threat Intelligence"], "https://docs.opencti.io/latest/reference/api/", "https://docs.opencti.io/latest/deployment/installation/", True, _opencti,
+             "URL de tu OpenCTI y token de API (perfil → API access).", ["url", "api_key"]),
     Provider("nvd", "NVD (NIST)", "cti", ["Threat Intelligence", "CTI 360"], "https://nvd.nist.gov/developers", "https://nvd.nist.gov/developers/request-an-api-key", True, _nvd),
     Provider("github", "GitHub token", "general", ["Tool Manager (actualizaciones)", "CTI 360"], "https://docs.github.com/rest", "https://github.com/settings/tokens", True, _github),
     Provider("securitytrails", "SecurityTrails", "osint", ["Amass", "Subfinder", "theHarvester"], "https://docs.securitytrails.com", "https://securitytrails.com/app/signup", True, None, "Se pasa a las herramientas que la usan (Fase 4)."),
@@ -122,3 +163,5 @@ async def test_provider(provider_id: str, key: str, timeout: float = 15.0) -> tu
             return await prov.test(client, key)
     except httpx.HTTPError as exc:
         return False, f"No se pudo contactar con el proveedor: {exc.__class__.__name__}."
+    except ValueError as exc:
+        return False, str(exc)

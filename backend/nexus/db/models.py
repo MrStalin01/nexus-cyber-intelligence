@@ -94,7 +94,7 @@ class ApiSecret(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     provider: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     ciphertext: Mapped[str] = mapped_column(Text, nullable=False)
-    hint: Mapped[str] = mapped_column(String(16), nullable=False)  # últimos 4 caracteres
+    hint: Mapped[str] = mapped_column(String(300), nullable=False)  # últimos 4 caracteres (y URL en instancias propias)
     updated_at: Mapped[datetime] = _dt()
     last_test_at: Mapped[datetime | None] = mapped_column(TZDateTime(), nullable=True)
     last_test_ok: Mapped[bool | None] = mapped_column(Boolean, nullable=True)

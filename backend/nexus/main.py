@@ -20,6 +20,7 @@ from nexus.jobs.hub import EventHub
 from nexus.jobs.manager import JobManager
 from nexus.logging_setup import setup_logging
 from nexus.tools.registry import ToolRegistry
+from nexus.intel.attack import AttackStore
 from nexus.tools.services import ServiceManager
 
 log = logging.getLogger("nexus")
@@ -46,6 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.jobs = JobManager(settings, registry, app.state.hub)
         await app.state.jobs.start()
         app.state.services = ServiceManager(settings)
+        app.state.attack = AttackStore(settings.data_dir)
         log.info("NEXUS %s listo en http://%s:%d", __version__, settings.host, settings.port)
         try:
             yield

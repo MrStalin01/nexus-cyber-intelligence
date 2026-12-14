@@ -75,6 +75,16 @@ Frontend:
 - **Pendiente del módulo OSINT** (estaba en la descripción original): grafo de relaciones entre entidades e investigaciones guardadas por proyecto. Los metadatos de archivos se harán en File Forensics (4.8).
 - No verificado aquí contra Internet: Sherlock y theHarvester (el entorno no tiene salida a esos sitios); sus parsers se prueban con la salida real documentada en su código.
 
+## Fase 4.5: Threat Intelligence
+- `backend/nexus/intel/threat.py`: búsqueda de indicadores (IP, dominio, URL, MD5/SHA-1/SHA-256) con detección automática del tipo. Fuentes: abuse.ch ThreatFox, URLhaus y MalwareBazaar (Auth-Key gratuita), AlienVault OTX, VirusTotal, AbuseIPDB, y **MISP y OpenCTI propios** (URL + clave en Settings; opción de no verificar TLS para certificados autofirmados).
+- Mismas reglas que IP Intelligence: caché de 24 h en `intel_cache` (kind=`ioc`), errores no cacheados, estado honesto por fuente. Las IP privadas y los dominios internos sólo se consultan en MISP/OpenCTI.
+- Resumen prudente: malicioso / con indicios / sin indicios / sin respuesta, con señales por fuente, familias de malware, etiquetas y técnicas ATT&CK (de OTX y de las galaxias de MISP).
+- `backend/nexus/intel/attack.py`: **MITRE ATT&CK Enterprise local**. El administrador ve qué se descarga (bundle STIX oficial ≈55 MB, origen, destino y licencia) y lo confirma; se genera un índice de tácticas, técnicas, grupos, software y mitigaciones. Probado con la descarga real (ATT&CK v20.1: 15 tácticas, 706 técnicas, 178 grupos).
+- Endpoints: `POST /api/intel/threat`, `GET /api/intel/threat/{sources,history,lookup}`, `GET|POST /api/intel/attack…` (ver docs/API.md). Settings admite proveedores con URL (migración `0004`: la pista guarda la URL de la instancia).
+- Frontend `pages/ThreatPage.tsx`: pestaña IOC (veredicto, señales, contexto, detalle por fuente, gráficos de tus consultas, historial) y pestaña ATT&CK (matriz filtrable, ficha de técnica con grupos, software y mitigaciones, grupos, resaltado de las técnicas del último indicador).
+- CTI 360 sigue «No disponible» (paquete dañado, Fase 1 anexo A); la página lo indica.
+- **Pendiente**: repositorio local de IOC propio (importar/etiquetar listas) y un mapa de amenazas. No verificado contra las APIs reales (sin salida en el entorno de desarrollo); MISP y OpenCTI tampoco, por no tener instancia.
+
 ## Fase 4.4: DNS & Domains
 - `backend/nexus/intel/domain.py`: DNS con dnspython (A, AAAA, CNAME, MX, NS, TXT, SOA, CAA, `_dmarc`, DNSKEY), análisis de SPF, DMARC y CAA, RDAP de dominio (rdap.org), crt.sh y certificado TLS (handshake real; si no es de confianza, se muestra igualmente con el motivo).
 - Endpoints `POST /api/intel/domain`, `GET /api/intel/domain/history`, `GET /api/intel/domain/{d}` sobre `intel_cache` (kind=domain). Los dominios internos (.local, .lan…) no se envían a RDAP ni a crt.sh.
@@ -83,16 +93,16 @@ Frontend:
 - Dependencia nueva: `dnspython`.
 
 ## Pruebas
-- Backend: `cd backend && .venv/bin/python -m pytest` → **93 pruebas** (OSINT: Sherlock/theHarvester/Photon con un rastreo real de Photon y el alcance obligatorio, DNS/TLS real con certificado autofirmado, Subfinder, IP Intelligence con transporte simulado, RustScan/L0p4Map/importación y alcance de la puerta de enlace, instalador y servicios, actividad del dashboard, Scope Guard, seguridad, parser Nmap con XML reales, registro de herramientas, API: setup, CSRF, bloqueo, roles, alcance, cifrado de claves y **un escaneo Nmap real contra 127.0.0.1** y **una instalación/desinstalación real de Photon** —requiere red; `NEXUS_TEST_NO_NET=1` la omite).
+- Backend: `cd backend && .venv/bin/python -m pytest` → **101 pruebas** (Threat Intelligence con transporte simulado y ATT&CK con el bundle real, OSINT: Sherlock/theHarvester/Photon con un rastreo real de Photon y el alcance obligatorio, DNS/TLS real con certificado autofirmado, Subfinder, IP Intelligence con transporte simulado, RustScan/L0p4Map/importación y alcance de la puerta de enlace, instalador y servicios, actividad del dashboard, Scope Guard, seguridad, parser Nmap con XML reales, registro de herramientas, API: setup, CSRF, bloqueo, roles, alcance, cifrado de claves y **un escaneo Nmap real contra 127.0.0.1** y **una instalación/desinstalación real de Photon** —requiere red; `NEXUS_TEST_NO_NET=1` la omite).
 - Frontend: `cd frontend && npm test` (9 pruebas: navegación, insignias, DataTable, gráficos, plan de instalación, comparación de escaneos, limpieza de ANSI) y `npx tsc -b`.
 - Instalador probado en Ubuntu 24.04 (contenedor de desarrollo) con `-y`.
 - No probado todavía: `docker compose build` (el entorno de desarrollo no tenía demonio Docker), Kali real.
 
 ## Siguiente paso (Fase 4: integraciones)
-1. Threat Intelligence (siguiente) con los proveedores configurados (reutiliza `intel_cache`).
-2. Web Security: ZAP (API local), Nikto, Nuclei con plantillas no intrusivas por defecto; Shannon según su documentación.
-3. Geo (God's Eye View), File Forensics (ExifTool, hashes), Utilities.
-4. OSINT pendiente: grafo de relaciones, investigaciones guardadas, Recon-ng y Amass.
+1. Web Security (siguiente): ZAP (API local), Nikto, Nuclei con plantillas no intrusivas por defecto; Shannon según su documentación.
+2. Geo (God's Eye View), File Forensics (ExifTool, hashes), Utilities.
+3. OSINT pendiente: grafo de relaciones, investigaciones guardadas, Recon-ng y Amass.
+4. Threat Intelligence pendiente: repositorio propio de IOC y mapa de amenazas.
 
 ## Problemas conocidos
 - CTI 360 publicado con 17 ficheros dañados (ver Fase 1, anexo A): marcado como «No disponible».

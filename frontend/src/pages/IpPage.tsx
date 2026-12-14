@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, MapPin, Search, ShieldAlert } from "lucide-react";
+import { MapPin, Search, ShieldAlert } from "lucide-react";
 import { api } from "@/api/client";
 import type { IpHistoryRow, IpLookup } from "@/api/types";
 import { DataTable, type Column } from "@/components/DataTable";
-import { SourceCard } from "@/components/IntelSources";
+import { SignalList, SourceCard } from "@/components/IntelSources";
 import WorldMap from "@/components/WorldMap";
 import { Card, Empty, ErrorBox, PageHeader, Spinner } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -105,17 +105,7 @@ function IpResult({ r }: { r: IpLookup }) {
             </Card>
             <Card title={<span className="flex items-center gap-2"><ShieldAlert className="size-3.5" /> Reputación</span>}>
               {s.signals.length === 0 ? <Empty>Ninguna fuente de reputación respondió (¿faltan claves?).</Empty> : (
-                <ul className="space-y-2 text-sm">
-                  {s.signals.map((g) => (
-                    <li key={g.source} className="flex items-start gap-2">
-                      {g.level === "ok" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok" /> : <AlertTriangle className={`mt-0.5 size-4 shrink-0 ${g.level === "bad" ? "text-bad" : "text-warn"}`} />}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex justify-between gap-2"><span>{g.label}</span><span className="font-mono">{g.value}</span></div>
-                        <div className="text-xs text-muted">{g.detail}{g.detail ? " · " : ""}{g.source}</div>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                <SignalList signals={s.signals} />
               )}
             </Card>
           </div>
