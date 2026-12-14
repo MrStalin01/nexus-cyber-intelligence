@@ -145,3 +145,13 @@ async def test_system_status(admin_client):
     assert r.status_code == 200
     d = r.json()
     assert d["tools"]["total"] >= 19 and "docker" in d and "host" in d
+
+
+async def test_root_without_frontend_explains(client, monkeypatch):
+    from nexus import main as m
+
+    r = await client.get("/")
+    # En el repositorio de pruebas puede existir frontend/dist; si no, debe verse la página de aviso.
+    if not (m.REPO_ROOT / "frontend" / "dist" / "index.html").is_file():
+        assert r.status_code == 503 and "npm" in r.text
+    assert (await client.get("/api/no-existe")).status_code == 404

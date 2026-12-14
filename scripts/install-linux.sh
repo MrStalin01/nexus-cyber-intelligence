@@ -63,16 +63,26 @@ node_ok() {
   command -v node >/dev/null || return 1
   node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit((a>22||(a===22&&b>=12)||(a===20&&b>=19)||a===21)?0:1)'
 }
-if node_ok; then
-  c_info "Compilando frontend con Node $(node --version)"
-  (cd "$ROOT/frontend" && npm ci --no-audit --no-fund && npm run build)
+FRONTEND_OK=false
+if node_ok && ! command -v npm >/dev/null; then
+  # En Kali/Debian, node y npm son paquetes distintos.
+  c_warn "Node $(node --version) está instalado pero falta npm."
+  if confirm "¿Instalar el paquete npm con apt?"; then
+    $SUDO apt-get install -y npm
+  fi
+fi
+if node_ok && command -v npm >/dev/null; then
+  c_info "Compilando frontend con Node $(node --version) y npm $(npm --version)"
+  (cd "$ROOT/frontend" && npm ci --no-audit --no-fund && npm run build) && FRONTEND_OK=true
 elif command -v docker >/dev/null && docker info >/dev/null 2>&1; then
-  c_info "Node >= 20.19 no encontrado: compilando el frontend dentro de un contenedor node:22-slim"
+  c_info "Node >= 20.19 con npm no encontrado: compilando el frontend dentro de un contenedor node:22-slim"
   docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$ROOT/frontend:/web" -w /web node:22-slim \
-    sh -c "npm ci --no-audit --no-fund && npm run build"
-else
-  c_warn "Se necesita Node.js 20.19+ o 22.12+ para compilar el frontend."
-  c_warn "Instálalo (p. ej. https://nodejs.org o nvm) y ejecuta: cd frontend && npm ci && npm run build"
+    sh -c "npm ci --no-audit --no-fund && npm run build" && FRONTEND_OK=true
+fi
+if ! $FRONTEND_OK; then
+  c_warn "No se pudo compilar la interfaz web. Se necesita Node.js 20.19+/22.12+ con npm (sudo apt install nodejs npm)."
+  c_warn "Después ejecuta: cd frontend && npm ci && npm run build   (o vuelve a lanzar este script)"
+  c_warn "La instalación continúa: la API funcionará, pero la web mostrará una página de aviso."
 fi
 
 # --- 4. Configuración ---------------------------------------------------------

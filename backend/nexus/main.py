@@ -8,7 +8,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from nexus import __version__
@@ -88,6 +88,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 def _mount_frontend(app: FastAPI, dist: Path) -> None:
     """Sirve la SPA compilada (frontend/dist) si existe; en desarrollo se usa el servidor de Vite."""
     if not (dist / "index.html").is_file():
+        @app.get("/{path:path}", include_in_schema=False)
+        async def no_frontend(path: str):
+            if path.startswith("api/"):
+                return JSONResponse({"detail": "Not Found"}, status_code=404)
+            return HTMLResponse(_NO_FRONTEND_HTML, status_code=503)
+
         return
     app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
 
@@ -99,3 +105,16 @@ def _mount_frontend(app: FastAPI, dist: Path) -> None:
         if path and candidate.is_file() and dist.resolve() in candidate.parents:
             return FileResponse(candidate)
         return FileResponse(dist / "index.html")
+
+
+_NO_FRONTEND_HTML = """<!doctype html><html lang="es"><head><meta charset="utf-8"><title>NEXUS: interfaz no compilada</title>
+<style>body{background:#05080d;color:#d6dee8;font:15px/1.6 system-ui,sans-serif;max-width:680px;margin:10vh auto;padding:0 24px}
+h1{color:#22d3ee;font-size:20px}code,pre{background:#101824;border:1px solid #1c2735;border-radius:6px;padding:2px 6px}
+pre{padding:12px;overflow:auto}a{color:#22d3ee}</style></head><body>
+<h1>NEXUS está en marcha, pero la interfaz web no está compilada</h1>
+<p>La API funciona (<a href="/api/health">/api/health</a>, <a href="/api/docs">/api/docs</a>), pero falta la carpeta
+<code>frontend/dist</code>. Para compilarla se necesita Node.js 20.19+ o 22.12+ <strong>con npm</strong>
+(en Kali/Debian son paquetes distintos):</p>
+<pre>sudo apt install npm
+cd frontend &amp;&amp; npm ci &amp;&amp; npm run build</pre>
+<p>Después reinicia <code>./scripts/start.sh</code> y recarga esta página.</p></body></html>"""
