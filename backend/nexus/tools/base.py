@@ -55,13 +55,21 @@ class VersionSpec(BaseModel):
     regex: str = r"(\d+\.\d+(?:\.\d+)?)"
 
 
+class EntryPoint(BaseModel):
+    """Cómo se lanza una herramienta instalada en un venv gestionado: un script del repo o un comando del venv."""
+
+    script: str | None = None  # ruta relativa dentro de src/ (p. ej. "photon.py")
+    console: str | None = None  # ejecutable dentro de venv/bin (p. ej. "theHarvester")
+
+
 class InstallStep(BaseModel):
-    method: Literal["apt", "go-release", "pipx", "venv-git", "docker", "npm-git", "manual", "winget"]
+    method: Literal["apt", "go-release", "venv-git", "venv-pip", "git", "docker", "npm-git", "manual", "winget"]
     packages: list[str] = Field(default_factory=list)
     repo: str | None = None
     image: str | None = None
     notes: str | None = None
     requires_root: bool = False
+    entrypoint: EntryPoint | None = None
 
 
 class IntegrationSpec(BaseModel):
@@ -74,6 +82,12 @@ class ServiceSpec(BaseModel):
     health_url: str | None = None
     open_url: str | None = None
     default_port: int | None = None
+    # Orden de arranque. Marcadores admitidos: {exe} ejecutable detectado, {src} checkout gestionado,
+    # {zap_key} clave API local de ZAP. Nunca se añade nada procedente del usuario.
+    start: list[str] = Field(default_factory=list)
+    cwd: Literal["src", "data"] | None = None
+    env: dict[str, str] = Field(default_factory=dict)
+    needs_node: bool = False
 
 
 class ToolManifest(BaseModel):
@@ -197,6 +211,11 @@ class ToolAdapter:
         if current_platform() not in m.platforms:
             return ToolStatus(id=m.id, installed=False, state="unsupported_platform",
                               message=f"No compatible con {current_platform()}.")
+        if m.integration.mode == "data":
+            src = self.managed_dir / "src"
+            if src.is_dir():
+                return ToolStatus(id=m.id, installed=True, path=str(src), state="available")
+            return ToolStatus(id=m.id, installed=False, state="not_installed", message="Datos no descargados.")
         exe = self.find_executable(custom_path)
         if exe is None:
             msg = "Ruta configurada no válida." if custom_path else "No instalado o no encontrado en el PATH."

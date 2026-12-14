@@ -25,3 +25,16 @@ install:
 service:
   health_url: http://127.0.0.1:8090/
   default_port: 8090
+  start:
+  - '{exe}'
+  - -daemon
+  - -host
+  - 127.0.0.1
+  - -port
+  - '8090'
+  - -config
+  - api.key={zap_key}
+  - -config
+  - api.addrs.addr.name=127.0.0.1
+  - -config
+  - api.addrs.addr.regex=false

@@ -25,6 +25,8 @@ install:
   debian:
   - method: venv-git
     repo: https://github.com/laramies/theHarvester
+    entrypoint:
+      console: theHarvester
     notes: Requiere Python 3.12+.
 api_keys:
 - shodan

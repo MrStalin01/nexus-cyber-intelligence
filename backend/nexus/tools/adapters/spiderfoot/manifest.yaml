@@ -20,6 +20,8 @@ install:
   debian:
   - method: venv-git
     repo: https://github.com/smicallef/spiderfoot
+    entrypoint:
+      script: sf.py
   docker:
   - method: docker
     image: ghcr.io/smicallef/spiderfoot
@@ -27,6 +29,10 @@ service:
   health_url: http://127.0.0.1:5001/
   open_url: http://127.0.0.1:5001/
   default_port: 5001
+  start:
+  - '{exe}'
+  - -l
+  - 127.0.0.1:5001
 api_keys:
 - shodan
 - virustotal

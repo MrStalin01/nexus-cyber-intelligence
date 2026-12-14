@@ -29,6 +29,7 @@ from nexus.tools.registry import ToolRegistry
 log = logging.getLogger("nexus.jobs")
 
 TERMINAL = {"done", "error", "cancelled", "interrupted"}
+INSTALL_OPS = {"install", "update", "uninstall"}
 
 
 def _limits(memory_mb: int):  # pragma: no cover - se ejecuta en el proceso hijo
@@ -134,6 +135,10 @@ class JobManager:
             privileged = job.privileged
 
         adapter = self.registry.get(tool_id)
+        if adapter is not None and action_id in INSTALL_OPS:
+            async with self._tool_sems[tool_id]:
+                await self._run_install(job_id, adapter, action_id, params)
+            return
         action = adapter.actions.get(action_id) if adapter else None
         if adapter is None or action is None or not command:
             await self._finish(job_id, "error", error="Herramienta o acción ya no disponible.")
@@ -175,15 +180,17 @@ class JobManager:
             err = None if exit_code == 0 else f"La herramienta terminó con código {exit_code}.\n{_tail(job_dir / 'output.log')}"
             await self._finish(job_id, status, exit_code=exit_code, result=result, error=err)
 
-    async def _exec(self, job_id: str, argv: list[str], job_dir, adapter, timeout_s: int) -> tuple[int, bool, bool]:
+    async def _exec(self, job_id: str, argv: list[str], job_dir, adapter, timeout_s: int, *,
+                    cwd: str | None = None, memory_limit: bool = True) -> tuple[int, bool, bool]:
         kwargs: dict[str, Any] = {}
         if os.name == "posix":
             kwargs["start_new_session"] = True
-            kwargs["preexec_fn"] = _limits(self.settings.job_memory_limit_mb)
+            if memory_limit:
+                kwargs["preexec_fn"] = _limits(self.settings.job_memory_limit_mb)
         env = {k: v for k, v in os.environ.items() if not k.startswith("NEXUS_")}  # no filtrar secretos al hijo
         proc = await asyncio.create_subprocess_exec(
             *argv, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
-            stdin=asyncio.subprocess.DEVNULL, cwd=str(job_dir), env=env, **kwargs,
+            stdin=asyncio.subprocess.DEVNULL, cwd=cwd or str(job_dir), env=env, **kwargs,
         )
         self._procs[job_id] = proc
         written, truncated, timed_out = 0, False, False
@@ -215,6 +222,78 @@ class JobManager:
         finally:
             self._procs.pop(job_id, None)
         return proc.returncode if proc.returncode is not None else -1, timed_out, truncated
+
+    async def _run_install(self, job_id: str, adapter, op: str, params: dict[str, Any]) -> None:
+        """Ejecuta un plan de instalación ya confirmado. El plan se recalcula y debe coincidir con el aprobado."""
+        from nexus.db.models import ManagedInstall
+        from nexus.tools import installer
+
+        job_dir = self.settings.jobs_dir / job_id
+        job_dir.mkdir(parents=True, exist_ok=True)
+        async with sessionmaker()() as db:
+            job = await db.get(Job, job_id)
+            job.status, job.started_at = "running", utcnow()
+            created_by = job.created_by
+            managed_row = await db.get(ManagedInstall, adapter.manifest.id)
+            managed = ({"method": managed_row.method, "packages": managed_row.packages} if managed_row else None)
+            await db.commit()
+            self._emit_status(job)
+
+        plan = installer.build_plan(adapter, op, managed, self.settings)
+        if not plan.supported or plan.plan_id != params.get("plan_id"):
+            await self._finish(job_id, "error", error="El plan cambió desde que se confirmó o ya no es aplicable. Revísalo de nuevo.")
+            return
+        log_path = job_dir / "output.log"
+        total = len(plan.steps)
+        for i, step in enumerate(plan.steps, 1):
+            if job_id in self._cancelled:
+                await self._finish(job_id, "cancelled", error="Cancelado por el usuario.")
+                return
+            with open(log_path, "a", encoding="utf-8") as fh:
+                fh.write(f"\n### Paso {i}/{total}: {step.description}\n")
+            self.hub.publish(f"job:{job_id}", {"type": "log", "line": f"### Paso {i}/{total}: {step.description}"})
+            try:
+                if step.internal == "write_launcher":
+                    path = installer.write_launcher(**step.internal_args, tools_root=self.settings.tools_dir)
+                    msg = f"Lanzador creado: {path}"
+                    with open(log_path, "a", encoding="utf-8") as fh:
+                        fh.write(msg + "\n")
+                    self.hub.publish(f"job:{job_id}", {"type": "log", "line": msg})
+                    continue
+                if step.internal == "remove_dir":
+                    installer.remove_dir(step.internal_args["path"], self.settings.tools_dir)
+                    continue
+                argv = (installer.pip_install_argv(**step.internal_args) if step.internal == "pip_install_src" else step.argv)
+                if not argv:
+                    raise RuntimeError("Paso manual: no se puede ejecutar automáticamente.")
+                code, timed_out, _ = await self._exec(job_id, argv, job_dir, adapter, 3600, cwd=step.cwd, memory_limit=False)
+            except (OSError, ValueError, RuntimeError) as exc:
+                await self._finish(job_id, "error", error=f"Paso {i} ({step.description}): {exc}")
+                return
+            if job_id in self._cancelled:
+                await self._finish(job_id, "cancelled", exit_code=code, error="Cancelado por el usuario.")
+                return
+            if timed_out or code != 0:
+                await self._finish(job_id, "error", exit_code=code,
+                                   error=f"Falló el paso {i} ({step.description}) con código {code}.\n{_tail(log_path)}")
+                return
+            await self._set_progress(job_id, int(i * 100 / total) - (1 if i < total else 0))
+
+        async with sessionmaker()() as db:
+            row = await db.get(ManagedInstall, adapter.manifest.id)
+            if op == "uninstall":
+                if row is not None:
+                    await db.delete(row)
+            elif row is None:
+                db.add(ManagedInstall(tool_id=adapter.manifest.id, method=plan.method or "?", packages=plan.packages,
+                                      location=plan.location, installed_by=created_by))
+            else:
+                row.updated_at = utcnow()
+            await db.commit()
+        status = await adapter.status()
+        await self._finish(job_id, "done", exit_code=0,
+                           result={"op": op, "method": plan.method, "steps": len(plan.steps),
+                                   "status_after": status.model_dump()})
 
     async def _set_progress(self, job_id: str, pct: int) -> None:
         async with sessionmaker()() as db:

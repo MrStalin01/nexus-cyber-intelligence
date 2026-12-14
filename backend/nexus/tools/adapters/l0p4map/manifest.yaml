@@ -17,9 +17,15 @@ install:
   kali:
   - method: venv-git
     repo: https://github.com/HaxL0p4/L0p4Map
+    entrypoint:
+      script: __main__.py
+    notes: Se instala en tools/l0p4map con su propio venv.
   debian:
   - method: venv-git
     repo: https://github.com/HaxL0p4/L0p4Map
+    entrypoint:
+      script: __main__.py
+    notes: Se instala en tools/l0p4map con su propio venv.
 dependencies:
 - nmap
 - libpcap

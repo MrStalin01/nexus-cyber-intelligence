@@ -167,3 +167,17 @@ class ToolConfig(Base):
     custom_path: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     updated_at: Mapped[datetime] = _dt()
+
+
+class ManagedInstall(Base):
+    """Instalaciones realizadas por NEXUS. Sólo lo que figura aquí se puede desinstalar desde la interfaz."""
+
+    __tablename__ = "managed_installs"
+
+    tool_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    method: Mapped[str] = mapped_column(String(32), nullable=False)
+    packages: Mapped[list[Any]] = mapped_column(JSON, default=list, nullable=False)
+    location: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    installed_by: Mapped[str] = mapped_column(String(64), nullable=False)
+    installed_at: Mapped[datetime] = _dt()
+    updated_at: Mapped[datetime] = _dt()
