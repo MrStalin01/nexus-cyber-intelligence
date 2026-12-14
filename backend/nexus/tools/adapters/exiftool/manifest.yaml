@@ -1,0 +1,34 @@
+id: exiftool
+name: ExifTool
+description: Extracción de metadatos de ficheros (imágenes, documentos, multimedia).
+category: forensics
+license: Artistic/GPL (Perl)
+homepage: https://exiftool.org
+platforms:
+- linux
+- windows
+integration:
+  mode: cli
+  status: planned
+executables:
+- exiftool
+version:
+  args:
+  - -ver
+  regex: (\d+\.\d+)
+install:
+  kali:
+  - method: apt
+    packages:
+    - libimage-exiftool-perl
+    requires_root: true
+  debian:
+  - method: apt
+    packages:
+    - libimage-exiftool-perl
+    requires_root: true
+  ubuntu:
+  - method: apt
+    packages:
+    - libimage-exiftool-perl
+    requires_root: true

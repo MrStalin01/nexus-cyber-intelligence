@@ -1,0 +1,19 @@
+id: photon
+name: Photon
+description: 'Crawler OSINT: URLs, correos, ficheros y endpoints de un sitio autorizado.'
+category: osint
+license: GPL-3.0
+homepage: https://github.com/s0md3v/Photon
+platforms:
+- linux
+- windows
+integration:
+  mode: cli
+  status: planned
+  notes: 'Acción activa: sólo objetivos autorizados.'
+executables:
+- photon
+install:
+  debian:
+  - method: venv-git
+    repo: https://github.com/s0md3v/Photon

@@ -1,0 +1,45 @@
+id: nmap
+name: Nmap
+description: 'Escáner de red: descubrimiento de hosts, puertos, servicios, versiones y SO.'
+category: network
+license: NPSL (Nmap Public Source License)
+homepage: https://nmap.org
+docs: https://nmap.org/book/man.html
+platforms:
+- linux
+- windows
+integration:
+  mode: cli
+  status: implemented
+  notes: Perfiles cerrados con salida XML parseada.
+executables:
+- nmap
+version:
+  args:
+  - --version
+  regex: Nmap version (\d+\.\d+(?:\.\d+)?)
+install:
+  kali:
+  - method: apt
+    packages:
+    - nmap
+    requires_root: true
+  debian:
+  - method: apt
+    packages:
+    - nmap
+    requires_root: true
+  ubuntu:
+  - method: apt
+    packages:
+    - nmap
+    requires_root: true
+  windows:
+  - method: winget
+    packages:
+    - Insecure.Nmap
+    notes: Incluye Npcap.
+requirements:
+- Privilegios (root o setcap cap_net_raw) para SYN, ARP y detección de SO.
+requires_privileges: true
+max_concurrency: 2

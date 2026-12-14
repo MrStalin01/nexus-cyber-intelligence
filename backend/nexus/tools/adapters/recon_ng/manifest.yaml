@@ -1,0 +1,26 @@
+id: recon-ng
+name: Recon-ng
+description: Framework modular de reconocimiento web; se ejecuta con scripts de recursos generados.
+category: osint
+license: GPL-3.0
+homepage: https://github.com/lanmaster53/recon-ng
+platforms:
+- linux
+integration:
+  mode: cli
+  status: planned
+executables:
+- recon-ng
+version:
+  args:
+  - --version
+  regex: v?(\d+\.\d+\.\d+)
+install:
+  kali:
+  - method: apt
+    packages:
+    - recon-ng
+    requires_root: true
+  debian:
+  - method: venv-git
+    repo: https://github.com/lanmaster53/recon-ng

@@ -1,0 +1,27 @@
+id: shannon
+name: Shannon
+description: Pentester autónomo con IA (Keygraph). Por defecto en modo sólo análisis; explotación con doble confirmación.
+category: websec
+license: AGPL-3.0
+homepage: https://github.com/KeygraphHQ/shannon
+docs: https://github.com/KeygraphHQ/shannon/tree/main/docs
+platforms:
+- linux
+integration:
+  mode: cli
+  status: planned
+  notes: Ejecutado sin modificar vía `npx @keygraph/shannon`; necesita Docker y una clave LLM.
+executables:
+- npx
+install:
+  debian:
+  - method: manual
+    notes: Requiere Docker y Node 22+. NEXUS invoca `npx @keygraph/shannon@latest`.
+dependencies:
+- docker
+- node>=22
+requirements:
+- Código fuente de la aplicación objetivo.
+- Clave de un proveedor LLM u Ollama local.
+api_keys:
+- llm_provider

@@ -1,0 +1,30 @@
+id: gods-eye-view
+name: God's Eye View
+description: Globo 3D con satélites, vuelos, barcos y capas públicas. Servicio independiente en 127.0.0.1:4173.
+category: geo
+license: MIT (código; los datos tienen licencias propias)
+homepage: https://github.com/bilawalsidhu/gods-eye-view
+platforms:
+- linux
+- windows
+integration:
+  mode: service
+  status: planned
+  notes: 'No embebible en iframe (X-Frame-Options: DENY); se abre en ventana propia.'
+install:
+  debian:
+  - method: npm-git
+    repo: https://github.com/bilawalsidhu/gods-eye-view
+    notes: Node 24.14+ (o 26.x).
+  docker:
+  - method: docker
+    notes: docker compose del propio proyecto (127.0.0.1:4173).
+service:
+  health_url: http://127.0.0.1:4173/
+  open_url: http://127.0.0.1:4173/
+  default_port: 4173
+api_keys:
+- aisstream
+- cesium_ion
+- google_maps
+- opensky
