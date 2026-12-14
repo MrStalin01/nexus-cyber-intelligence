@@ -16,3 +16,4 @@ frontend/dist/
 # Editores
 .idea/
 .vscode/
+*.tsbuildinfo

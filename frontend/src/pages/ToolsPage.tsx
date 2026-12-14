@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, RefreshCw, Wrench, X } from "lucide-react";
+import { Download, ExternalLink, Play, RefreshCw, Square, Trash2, Wrench, X } from "lucide-react";
+import Modal from "@/components/Modal";
+import JobViewer from "@/components/JobViewer";
 import { api } from "@/api/client";
-import type { Tool } from "@/api/types";
+import type { InstallPlan, Tool } from "@/api/types";
 import { Card, ErrorBox, IntegrationBadge, PageHeader, Spinner, StateBadge } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 
@@ -120,8 +122,10 @@ function ToolDetail({ tool, onClose }: { tool: Tool; onClose: () => void }) {
             ))}
           </ul>
         )}
-        <p className="mt-3 text-[11px] text-muted">La instalación gestionada desde la interfaz (con plan previo y confirmación) llega en la Fase 3. Mientras tanto, instálala con el gestor de paquetes (en Kali: sudo apt install …) y pulsa «Volver a comprobar».</p>
       </Card>
+
+      {tool.service_runtime && <ServiceSection tool={tool} />}
+      {user?.role === "admin" && <ManageSection tool={tool} />}
 
       {user?.role === "admin" && (
         <div className="mb-3">
@@ -138,5 +142,120 @@ function ToolDetail({ tool, onClose }: { tool: Tool; onClose: () => void }) {
         {tool.docs && <a className="inline-flex items-center gap-1 text-accent hover:underline" href={tool.docs} target="_blank" rel="noreferrer noopener">Documentación <ExternalLink className="size-3" /></a>}
       </div>
     </aside>
+  );
+}
+
+const OP_LABEL = { install: "Instalar", update: "Actualizar", uninstall: "Desinstalar" } as const;
+type Op = keyof typeof OP_LABEL;
+
+function ManageSection({ tool }: { tool: Tool }) {
+  const qc = useQueryClient();
+  const [op, setOp] = useState<Op | null>(null);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const plan = useQuery({
+    queryKey: ["plan", tool.id, op],
+    queryFn: () => api<InstallPlan>(`/api/tools/${tool.id}/plan?op=${op}`),
+    enabled: !!op && !jobId,
+    staleTime: 0,
+  });
+  const run = useMutation({
+    mutationFn: (p: InstallPlan) => api<{ job_id: string }>(`/api/tools/${tool.id}/manage`, { method: "POST", json: { op: p.op, plan_id: p.plan_id, confirm: true } }),
+    onSuccess: (r) => setJobId(r.job_id),
+  });
+  const close = () => { setOp(null); setJobId(null); run.reset(); void qc.invalidateQueries({ queryKey: ["tools"] }); };
+  const ops: Op[] = tool.status.installed ? (tool.managed_install ? ["update", "uninstall"] : ["update"]) : ["install"];
+  return (
+    <div className="mb-4">
+      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Gestión</h3>
+      {tool.managed_install && (
+        <p className="mb-2 text-xs text-muted">Instalada por NEXUS ({tool.managed_install.method}) · {tool.managed_install.installed_by}</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {ops.map((o) => (
+          <button key={o} className={o === "uninstall" ? "btn-danger py-1 text-xs" : "btn-ghost py-1 text-xs"} onClick={() => setOp(o)}>
+            {o === "uninstall" ? <Trash2 className="size-3" /> : <Download className="size-3" />} {OP_LABEL[o]}
+          </button>
+        ))}
+      </div>
+      {op && (
+        <Modal title={`${OP_LABEL[op]} ${tool.name}`} onClose={close} wide>
+          {jobId ? (
+            <>
+              <JobViewer jobId={jobId} onFinished={() => void qc.invalidateQueries({ queryKey: ["tools"] })} />
+              <div className="mt-4 flex justify-end"><button className="btn-ghost" onClick={close}>Cerrar</button></div>
+            </>
+          ) : plan.isLoading ? <Spinner label="Calculando plan…" /> : plan.error ? <ErrorBox error={plan.error} /> : plan.data && (
+            <PlanView plan={plan.data} onCancel={close} onConfirm={() => run.mutate(plan.data!)} busy={run.isPending} error={run.error} />
+          )}
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+export function PlanView({ plan, onCancel, onConfirm, busy, error }: { plan: InstallPlan; onCancel: () => void; onConfirm: () => void; busy: boolean; error: unknown }) {
+  return (
+    <div className="space-y-4 text-sm">
+      {!plan.supported && <ErrorBox error={plan.reason} />}
+      {plan.supported && (
+        <p className="text-muted">
+          Se ejecutarán estos pasos en este orden{plan.requires_root ? " (los pasos apt usan el helper de paquetes con sudo)" : ""}.
+          {plan.location && <> Ubicación: <span className="font-mono text-text">{plan.location}</span>.</>} Nada se ejecuta hasta que confirmes.
+        </p>
+      )}
+      {plan.steps.length > 0 && (
+        <ol className="space-y-2">
+          {plan.steps.map((s, i) => (
+            <li key={i} className="rounded border border-line bg-panel-2 p-3">
+              <div className="text-xs font-medium">{i + 1}. {s.description}</div>
+              {s.argv && <code className="mt-1 block break-all font-mono text-[11px] text-accent">{s.argv.join(" ")}</code>}
+              {s.cwd && <div className="mt-1 font-mono text-[11px] text-muted">en {s.cwd}</div>}
+              {s.internal && <div className="mt-1 text-[11px] text-muted">Paso interno de NEXUS (sin shell).</div>}
+              {s.manual && <div className="mt-1 text-[11px] text-warn">Paso manual: NEXUS no lo ejecuta.</div>}
+            </li>
+          ))}
+        </ol>
+      )}
+      {plan.notes.map((n) => <p key={n} className="text-xs text-muted">{n}</p>)}
+      <ErrorBox error={error} />
+      <div className="flex justify-end gap-2">
+        <button className="btn-ghost" onClick={onCancel}>Cancelar</button>
+        {plan.supported && <button className={plan.op === "uninstall" ? "btn-danger" : "btn-primary"} disabled={busy} onClick={onConfirm}>Confirmar y ejecutar</button>}
+      </div>
+    </div>
+  );
+}
+
+function ServiceSection({ tool }: { tool: Tool }) {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [showLogs, setShowLogs] = useState(false);
+  const rt = tool.service_runtime!;
+  const refresh = () => setTimeout(() => void qc.invalidateQueries({ queryKey: ["tools"] }), 1500);
+  const ctl = useMutation({ mutationFn: (verb: "start" | "stop") => api(`/api/tools/${tool.id}/service/${verb}`, { method: "POST" }), onSuccess: refresh });
+  const logs = useQuery({ queryKey: ["svc-logs", tool.id], queryFn: () => api<{ log: string }>(`/api/tools/${tool.id}/service/logs`), enabled: showLogs, refetchInterval: showLogs ? 3000 : false });
+  const responding = tool.status.state === "running";
+  return (
+    <div className="mb-4">
+      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Servicio</h3>
+      <p className="mb-2 text-xs text-muted">
+        {responding ? "Responde" : rt.managed_running ? "Arrancando (aún no responde)…" : "Detenido"}
+        {rt.managed_running && rt.pid ? ` · iniciado por NEXUS (pid ${rt.pid})` : responding ? " · iniciado fuera de NEXUS" : ""}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {user?.role !== "viewer" && !rt.managed_running && !responding && tool.status.installed && (
+          <button className="btn-ghost py-1 text-xs" disabled={ctl.isPending} onClick={() => ctl.mutate("start")}><Play className="size-3" /> Iniciar</button>
+        )}
+        {user?.role !== "viewer" && rt.managed_running && (
+          <button className="btn-danger py-1 text-xs" disabled={ctl.isPending} onClick={() => ctl.mutate("stop")}><Square className="size-3" /> Detener</button>
+        )}
+        {responding && rt.open_url && (
+          <a className="btn-primary py-1 text-xs" href={rt.open_url} target="_blank" rel="noreferrer noopener"><ExternalLink className="size-3" /> Abrir</a>
+        )}
+        <button className="btn-ghost py-1 text-xs" onClick={() => setShowLogs((v) => !v)}>{showLogs ? "Ocultar logs" : "Ver logs"}</button>
+      </div>
+      <div className="mt-2"><ErrorBox error={ctl.error} /></div>
+      {showLogs && <pre className="mt-2 max-h-60 overflow-auto rounded border border-line bg-bg p-2 font-mono text-[10px] text-muted">{logs.data?.log || "Sin registros todavía."}</pre>}
+    </div>
   );
 }

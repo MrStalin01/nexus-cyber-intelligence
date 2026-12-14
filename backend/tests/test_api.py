@@ -155,3 +155,24 @@ async def test_root_without_frontend_explains(client, monkeypatch):
     if not (m.REPO_ROOT / "frontend" / "dist" / "index.html").is_file():
         assert r.status_code == 503 and "npm" in r.text
     assert (await client.get("/api/no-existe")).status_code == 404
+
+
+async def test_activity_counts_only_real_jobs(admin_client):
+    from nexus.db.models import Job
+
+    r = await admin_client.get("/api/system/activity?days=7")
+    assert r.status_code == 200
+    data = r.json()
+    assert len(data["days"]) == 7
+    assert all(d["done"] == d["error"] == d["cancelled"] == d["running"] == 0 for d in data["days"])
+    assert data["by_tool"] == []
+    assert any(e["action"] == "auth.setup" or e["action"].startswith("auth.") for e in data["events"])
+    async with sessionmaker()() as db:
+        db.add_all([Job(tool_id="nmap", action_id="ports", params={}, created_by="admin", status="done"),
+                    Job(tool_id="nmap", action_id="ports", params={}, created_by="admin", status="interrupted")])
+        await db.commit()
+    data = (await admin_client.get("/api/system/activity?days=7")).json()
+    today = data["days"][-1]
+    assert today["done"] == 1 and today["cancelled"] == 1
+    assert data["by_tool"] == [{"tool_id": "nmap", "count": 2}]
+    assert (await admin_client.get("/api/system/activity?days=0")).status_code == 422

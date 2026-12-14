@@ -6,7 +6,7 @@ threat intelligence, GEOINT y análisis forense en un único dashboard con esté
 > **Uso responsable.** Todas las funciones de reconocimiento activo, escaneo y auditoría están limitadas por diseño a
 > objetivos autorizados dentro de un proyecto. Úsala sólo sobre sistemas propios o con autorización expresa.
 
-**Estado:** Fase 2 (infraestructura) completada. Ver [docs/PROGRESS.md](docs/PROGRESS.md) para el estado exacto y lo
+**Estado:** Fase 3 (interfaz principal) completada. Ver [docs/PROGRESS.md](docs/PROGRESS.md) para el estado exacto y lo
 que falta. Plataforma objetivo prioritaria: **Kali Linux, Debian y Ubuntu**.
 
 ## Qué funciona hoy
@@ -17,7 +17,10 @@ que falta. Plataforma objetivo prioritaria: **Kali Linux, Debian y Ubuntu**.
 | Autenticación local (Argon2id, sesiones HttpOnly, CSRF, roles, bloqueo por intentos) | ✅ |
 | Claves API cifradas (Fernet) con prueba real por proveedor | ✅ (IPinfo, AbuseIPDB, VirusTotal, Shodan, abuse.ch, OTX, NVD, GitHub) |
 | Cola de trabajos persistente, supervisor de procesos sin shell, límites y cancelación, WebSocket | ✅ |
-| Tool Manager: 19 herramientas con detección real de instalación, versión y privilegios | ✅ (instalación desde la UI: Fase 3) |
+| Tool Manager: 19 herramientas con detección real de instalación, versión y privilegios | ✅ |
+| Instalación / actualización / desinstalación desde la UI con plan visible y confirmación | ✅ (apt requiere `scripts/setup-pkg-helper.sh`, ver [docs/TOOLS.md](docs/TOOLS.md)) |
+| Servicios locales (SpiderFoot, ZAP, God's Eye View): iniciar, detener, abrir, logs | ✅ |
+| Dashboard: gráficos de actividad, historial de trabajos filtrable, actividad de auditoría | ✅ |
 | Scope Guard: proyectos con objetivos autorizados, límites de rango, auditoría de denegaciones | ✅ |
 | Nmap: 4 perfiles cerrados (descubrimiento, puertos, servicios, SO) con resultados parseados | ✅ por API · interfaz en Fase 4 |
 | Interfaz: login, Dashboard, Tool Manager, Settings (claves, usuarios, auditoría), proyectos y alcance | ✅ |
@@ -61,7 +64,7 @@ cd frontend && npm test && npm run typecheck
 ```
 backend/      API FastAPI (nexus/): core (auth, scope, secretos, auditoría), db, jobs, tools (adaptadores), providers, api
 frontend/     React 19 + TypeScript + Vite + Tailwind 4
-scripts/      install-linux.sh, start.sh, dev.sh, update.sh
+scripts/      install-linux.sh, start.sh, dev.sh, update.sh, setup-pkg-helper.sh, nexus-pkg-helper
 docs/         arquitectura (Fase 1), progreso, API, seguridad, resolución de problemas
 data/         (no versionado) base de datos, logs, resultados de trabajos, master.key
 tools/        (no versionado) herramientas instaladas por NEXUS
@@ -83,6 +86,7 @@ Más detalle en [docs/SECURITY.md](docs/SECURITY.md).
 
 - [docs/FASE1_ARQUITECTURA.md](docs/FASE1_ARQUITECTURA.md): análisis de los 4 repositorios, compatibilidad, arquitectura, riesgos y claves API.
 - [docs/PROGRESS.md](docs/PROGRESS.md): estado exacto del proyecto para retomarlo en otra sesión.
+- [docs/TOOLS.md](docs/TOOLS.md): instalación gestionada, helper de paquetes y servicios.
 - [docs/API.md](docs/API.md): endpoints (la referencia interactiva está en `/api/docs`).
 - [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): problemas habituales.
 
