@@ -14,6 +14,7 @@ import ToolsPage from "@/pages/ToolsPage";
 // Módulos pesados (mapas, gráficos) se cargan bajo demanda.
 const IpPage = lazy(() => import("@/pages/IpPage"));
 const NetworkPage = lazy(() => import("@/pages/NetworkPage"));
+const DnsPage = lazy(() => import("@/pages/DnsPage"));
 const lazyEl = (el: React.ReactNode) => <Suspense fallback={<Spinner />}>{el}</Suspense>;
 
 export default function App() {
@@ -26,10 +27,11 @@ export default function App() {
         <Route index element={<DashboardPage />} />
         <Route path="network" element={lazyEl(<NetworkPage />)} />
         <Route path="ip" element={lazyEl(<IpPage />)} />
+        <Route path="dns" element={lazyEl(<DnsPage />)} />
         <Route path="tools" element={<ToolsPage />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="settings" element={<SettingsPage />} />
-        {NAV.filter((n) => n.module && !["network", "ip"].includes(n.module)).map((n) => <Route key={n.to} path={n.to.slice(1)} element={<ModulePage item={n} />} />)}
+        {NAV.filter((n) => n.module && !["network", "ip", "dns"].includes(n.module)).map((n) => <Route key={n.to} path={n.to.slice(1)} element={<ModulePage item={n} />} />)}
         <Route path="*" element={<DashboardPage />} />
       </Route>
     </Routes>

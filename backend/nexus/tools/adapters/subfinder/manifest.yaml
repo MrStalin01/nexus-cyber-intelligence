@@ -9,7 +9,8 @@ platforms:
 - windows
 integration:
   mode: cli
-  status: planned
+  status: implemented
+  notes: Enumeración pasiva (-oJ). Las claves de proveedores se configuran en el provider-config.yaml de Subfinder.
 executables:
 - subfinder
 version:

@@ -17,7 +17,7 @@ Este documento permite retomar el proyecto en otra sesión: qué está hecho, c�
 - **Fase 1 — Investigación y arquitectura:** ✅ completada (`FASE1_ARQUITECTURA.md`).
 - **Fase 2 — Infraestructura:** ✅ completada (fusionada en `main`, PR #1).
 - **Fase 3 — Interfaz principal:** ✅ completada (fusionada en `main`, PR #2).
-- **Fase 4 — Integraciones:** ⏳ en curso. 4.1 Network Scanner ✅ · 4.2 IP Intelligence ✅ (pendiente de verificar contra las APIs reales en Kali); resto pendiente.
+- **Fase 4 — Integraciones:** ⏳ en curso. 4.1 Network Scanner ✅ · 4.2 IP Intelligence ✅ · 4.4 DNS & Domains ✅ (ambos pendientes de verificar contra servicios reales en Kali); resto pendiente.
 - **Fases 5 y 6:** no iniciadas.
 
 ## Fase 2: qué hay implementado
@@ -64,14 +64,21 @@ Frontend:
 - Frontend `pages/IpPage.tsx` + `components/WorldMap.tsx` (mapa offline con world-atlas, ISC): ubicación aproximada con aviso, red y propietario, reputación, detalle por fuente e historial.
 - **No verificado contra las APIs reales**: el entorno de desarrollo no tiene salida a esos dominios. Los parsers siguen el formato documentado y se prueban con un transporte simulado.
 
+## Fase 4.4: DNS & Domains
+- `backend/nexus/intel/domain.py`: DNS con dnspython (A, AAAA, CNAME, MX, NS, TXT, SOA, CAA, `_dmarc`, DNSKEY), análisis de SPF, DMARC y CAA, RDAP de dominio (rdap.org), crt.sh y certificado TLS (handshake real; si no es de confianza, se muestra igualmente con el motivo).
+- Endpoints `POST /api/intel/domain`, `GET /api/intel/domain/history`, `GET /api/intel/domain/{d}` sobre `intel_cache` (kind=domain). Los dominios internos (.local, .lan…) no se envían a RDAP ni a crt.sh.
+- Adaptador Subfinder (`-oJ`, pasivo, sin alcance); probado con Subfinder v2.17.0 compilado desde el código oficial (en el sandbox no devuelve resultados por falta de red).
+- Frontend `pages/DnsPage.tsx`: registro, TLS, seguridad del correo, tabla de registros, subdominios (crt.sh + Subfinder), detalle por fuente e historial. Las IP resueltas enlazan con IP Intelligence.
+- Dependencia nueva: `dnspython`.
+
 ## Pruebas
-- Backend: `cd backend && .venv/bin/python -m pytest` → **78 pruebas** (IP Intelligence con transporte simulado, RustScan/L0p4Map/importación y alcance de la puerta de enlace, instalador y servicios, actividad del dashboard, Scope Guard, seguridad, parser Nmap con XML reales, registro de herramientas, API: setup, CSRF, bloqueo, roles, alcance, cifrado de claves y **un escaneo Nmap real contra 127.0.0.1** y **una instalación/desinstalación real de Photon** —requiere red; `NEXUS_TEST_NO_NET=1` la omite).
+- Backend: `cd backend && .venv/bin/python -m pytest` → **86 pruebas** (DNS/TLS real con certificado autofirmado, Subfinder, IP Intelligence con transporte simulado, RustScan/L0p4Map/importación y alcance de la puerta de enlace, instalador y servicios, actividad del dashboard, Scope Guard, seguridad, parser Nmap con XML reales, registro de herramientas, API: setup, CSRF, bloqueo, roles, alcance, cifrado de claves y **un escaneo Nmap real contra 127.0.0.1** y **una instalación/desinstalación real de Photon** —requiere red; `NEXUS_TEST_NO_NET=1` la omite).
 - Frontend: `cd frontend && npm test` (8 pruebas: navegación, insignias, DataTable, gráficos, plan de instalación, comparación de escaneos) y `npx tsc -b`.
 - Instalador probado en Ubuntu 24.04 (contenedor de desarrollo) con `-y`.
 - No probado todavía: `docker compose build` (el entorno de desarrollo no tenía demonio Docker), Kali real.
 
 ## Siguiente paso (Fase 4: integraciones)
-1. OSINT: theHarvester, Sherlock, Photon, SpiderFoot (servicio), Recon-ng, Amass y Subfinder con parsers reales.
+1. OSINT (siguiente): theHarvester, Sherlock, Photon, SpiderFoot (servicio), Recon-ng, Amass y Subfinder con parsers reales.
 2. Threat Intelligence con los proveedores configurados (reutiliza `intel_cache`).
 3. Web Security: ZAP (API local), Nikto, Nuclei con plantillas no intrusivas por defecto; Shannon según su documentación.
 4. Geo (God's Eye View), DNS, File Forensics (ExifTool, hashes), Utilities.

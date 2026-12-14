@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, ExternalLink, MapPin, Search, ShieldAlert } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { AlertTriangle, CheckCircle2, MapPin, Search, ShieldAlert } from "lucide-react";
 import { api } from "@/api/client";
-import type { IntelSourceResult, IpHistoryRow, IpLookup } from "@/api/types";
+import type { IpHistoryRow, IpLookup } from "@/api/types";
 import { DataTable, type Column } from "@/components/DataTable";
+import { SourceCard } from "@/components/IntelSources";
 import WorldMap from "@/components/WorldMap";
 import { Card, Empty, ErrorBox, PageHeader, Spinner } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -14,16 +15,12 @@ const KIND: Record<string, string> = {
   public: "Pública", private: "Privada (RFC 1918 / ULA)", loopback: "Loopback", link_local: "Enlace local",
   multicast: "Multicast", reserved: "Reservada", special: "Uso especial",
 };
-const STATUS: Record<IntelSourceResult["status"], [string, string]> = {
-  ok: ["Con datos", "text-ok"], no_data: ["Sin datos sobre esta IP", "text-muted"], error: ["Error", "text-bad"],
-  not_configured: ["Sin clave API", "text-warn"], skipped: ["No consultada", "text-muted"],
-};
-
 export default function IpPage() {
   const { user } = useAuth();
   const canQuery = user?.role === "admin" || user?.role === "analyst";
   const qc = useQueryClient();
-  const [ip, setIp] = useState("");
+  const [params] = useSearchParams();
+  const [ip, setIp] = useState(params.get("q") ?? "");
   const [refresh, setRefresh] = useState(false);
   const [result, setResult] = useState<IpLookup | null>(null);
   const history = useQuery({ queryKey: ["intel", "ip", "history"], queryFn: () => api<IpHistoryRow[]>("/api/intel/ip/history") });
@@ -139,40 +136,6 @@ function Row({ k, v, src }: { k: string; v?: string | null | false; src?: string
     <div className="flex justify-between gap-4">
       <dt className="text-muted">{k}</dt>
       <dd className="text-right">{v ? <>{v}{src && <span className="ml-1 text-[10px] text-muted">({src})</span>}</> : <span className="text-muted">—</span>}</dd>
-    </div>
-  );
-}
-
-function fmtVal(v: unknown): string {
-  if (v === null || v === undefined || v === "") return "—";
-  if (Array.isArray(v)) return v.length ? v.map((x) => (typeof x === "object" ? (x as { name?: string }).name ?? JSON.stringify(x) : String(x))).join(", ") : "—";
-  if (typeof v === "object") return Object.entries(v as Record<string, unknown>).map(([a, b]) => `${a}: ${b}`).join(" · ");
-  if (typeof v === "boolean") return v ? "sí" : "no";
-  return String(v);
-}
-
-function SourceCard({ x }: { x: IntelSourceResult }) {
-  const [label, cls] = STATUS[x.status];
-  return (
-    <div className="rounded-md border border-line bg-panel-2 p-3 text-sm">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <div className="font-medium">{x.name}</div>
-          <div className="text-[11px] text-muted">{x.what}</div>
-        </div>
-        <a href={x.link} target="_blank" rel="noreferrer noopener" className="text-muted hover:text-accent" title="Ver en la fuente"><ExternalLink className="size-3.5" /></a>
-      </div>
-      <div className={`mt-2 text-xs ${cls}`}>{label}{x.cached && x.status === "ok" ? " · caché" : ""}{x.fetched_at ? ` · ${fmtDate(x.fetched_at)}` : ""}</div>
-      {x.error && <div className="mt-1 text-xs text-muted">{x.error}</div>}
-      {x.data && (
-        <dl className="mt-2 space-y-1">
-          {Object.entries(x.data).map(([k, v]) => (
-            <div key={k} className="grid grid-cols-[8rem_1fr] gap-2 text-xs">
-              <dt className="truncate text-muted" title={k}>{k}</dt><dd className="break-words font-mono text-[11px]">{fmtVal(v)}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
     </div>
   );
 }

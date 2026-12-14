@@ -91,44 +91,53 @@ def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
     return s
 
 
-async def _lookup(request: Request, db: AsyncSession, user: CurrentUser, ip: str, refresh: bool,
-                  wanted: list[str] | None, transport=None) -> dict[str, Any]:
-    info = ipintel.classify(ip)
-    rdns = await ipintel.reverse_dns(ip)
-    rows = {r.source: r for r in (await db.execute(select(IntelCache).where(IntelCache.kind == "ip", IntelCache.value == ip))).scalars()}
+async def _run_lookup(request: Request, db: AsyncSession, user: CurrentUser, kind: str, value: str, refresh: bool,
+                      wanted: list[str] | None, sources: dict[str, ipintel.Source], skip_reason) -> list[dict[str, Any]]:
+    """Consulta genérica con caché por fuente (IP, dominio…). `skip_reason(src)` devuelve un motivo para no consultar."""
+    transport = getattr(request.app.state, "intel_transport", None)
+    rows = {r.source: r for r in (await db.execute(select(IntelCache).where(IntelCache.kind == kind, IntelCache.value == value))).scalars()}
     now = utcnow()
     todo: list[tuple[ipintel.Source, str | None]] = []
     results: dict[str, dict[str, Any]] = {}
-    for src in ipintel.SOURCES.values():
+    for src in sources.values():
         if wanted and src.id not in wanted:
             continue
-        if not info["is_public"]:
-            results[src.id] = _entry(src, ip, "skipped", error="IP no pública: no se envía a servicios externos.")
+        why = skip_reason(src)
+        if why:
+            results[src.id] = _entry(src, value, "skipped", error=why)
             continue
         key = await get_secret(request, db, src.provider) if src.provider else None
         if src.key_required and not key:
-            results[src.id] = _entry(src, ip, "not_configured", error="Falta la clave API (Settings → Claves API).")
+            results[src.id] = _entry(src, value, "not_configured", error="Falta la clave API (Settings → Claves API).")
             continue
         row = rows.get(src.id)
         if row and not refresh and row.status != "error" and now - row.fetched_at < CACHE_TTL:  # los errores se reintentan
-            results[src.id] = _entry(src, ip, row.status, row, cached=True)
+            results[src.id] = _entry(src, value, row.status, row, cached=True)
             continue
         todo.append((src, key))
 
-    outs = await asyncio.gather(*(ipintel.run_source(s, ip, k, transport=transport) for s, k in todo))
+    outs = await asyncio.gather(*(ipintel.run_source(s, value, k, transport=transport) for s, k in todo))
     for (src, _), (status, data, err) in zip(todo, outs):
-        row = rows.get(src.id) or IntelCache(kind="ip", value=ip, source=src.id, requested_by=user.username, status=status)
+        row = rows.get(src.id) or IntelCache(kind=kind, value=value, source=src.id, requested_by=user.username, status=status)
         if status == "error" and rows.get(src.id) and rows[src.id].status == "ok":
             # No se pisa un dato bueno con un fallo puntual: se muestra el anterior con su fecha y el error actual.
-            results[src.id] = _entry(src, ip, "ok", rows[src.id], cached=True, error=f"Actualización fallida: {err}")
+            results[src.id] = _entry(src, value, "ok", rows[src.id], cached=True, error=f"Actualización fallida: {err}")
             continue
         row.status, row.data, row.error, row.fetched_at, row.requested_by = status, data, err, now, user.username
         db.add(row)
-        results[src.id] = _entry(src, ip, status, row)
+        results[src.id] = _entry(src, value, status, row)
     await db.commit()
-    ordered = [results[s] for s in ipintel.SOURCES if s in results]
+    return [results[s] for s in sources if s in results]
+
+
+async def _lookup(request: Request, db: AsyncSession, user: CurrentUser, ip: str, refresh: bool,
+                  wanted: list[str] | None) -> dict[str, Any]:
+    info = ipintel.classify(ip)
+    rdns = await ipintel.reverse_dns(ip)
+    ordered = await _run_lookup(request, db, user, "ip", ip, refresh, wanted, ipintel.SOURCES,
+                                lambda src: None if info["is_public"] else "IP no pública: no se envía a servicios externos.")
     return {"ip": ip, "classification": info, "reverse_dns": rdns, "sources": ordered, "summary": summarize(ordered),
-            "queried_at": now}
+            "queried_at": utcnow()}
 
 
 @router.get("/sources")
@@ -148,7 +157,7 @@ async def lookup_ip(body: IpQuery, request: Request, user: CurrentUser = Depends
         unknown = set(body.sources) - set(ipintel.SOURCES)
         if unknown:
             raise HTTPException(422, f"Fuentes desconocidas: {', '.join(sorted(unknown))}")
-    res = await _lookup(request, db, user, ip, body.refresh, body.sources, getattr(request.app.state, "intel_transport", None))
+    res = await _lookup(request, db, user, ip, body.refresh, body.sources)
     await audit(db, "intel.ip", username=user.username, target=ip, ip=client_ip(request),
                 details={"refresh": body.refresh, "queried": [s["id"] for s in res["sources"] if s["status"] in ("ok", "no_data", "error") and not s["cached"]]})
     return res
@@ -184,3 +193,83 @@ async def cached_ip(ip: str, request: Request, user: CurrentUser = Depends(get_c
                for s in ipintel.SOURCES.values()]
     return {"ip": ip, "classification": ipintel.classify(ip), "reverse_dns": None, "sources": ordered,
             "summary": summarize(ordered), "queried_at": max(r.fetched_at for r in rows.values())}
+
+
+# ------------------------------------------------------------------ dominios ----
+from nexus.intel import domain as dom  # noqa: E402
+
+_LOCAL_TLDS = {"local", "localhost", "internal", "lan", "home", "arpa", "test", "invalid", "example", "corp", "intranet"}
+
+
+class DomainQuery(BaseModel):
+    domain: str = Field(..., max_length=300)
+    refresh: bool = False
+    sources: list[str] | None = None
+
+
+def _norm_domain(v: str) -> str:
+    try:
+        return dom.normalize_domain(v)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+
+
+def summarize_domain(results: list[dict[str, Any]]) -> dict[str, Any]:
+    by = {r["id"]: r["data"] for r in results if r["status"] == "ok" and r["data"]}
+    s: dict[str, Any] = {}
+    if "dns" in by:
+        rec = by["dns"]["records"]
+        s["resolves_to"] = (rec.get("A") or []) + (rec.get("AAAA") or [])
+        s["mail"] = rec.get("MX") or []
+        s["email"] = by["dns"]["email"]
+        s["dnssec"] = by["dns"]["dnssec"]
+    if "rdap" in by:
+        s["registration"] = {k: by["rdap"].get(k) for k in ("registrar", "registered", "expires") if by["rdap"].get(k)}
+    if "tls" in by:
+        t = by["tls"]
+        s["tls"] = {"valid": t["valid"], "days_left": t["days_left"], "issuer": t["issuer"], "protocol": t["protocol"], "verify_error": t.get("verify_error")}
+    if "crtsh" in by:
+        s["subdomains"] = by["crtsh"]["names_total"]
+    return s
+
+
+@router.post("/domain")
+async def lookup_domain(body: DomainQuery, request: Request, user: CurrentUser = Depends(require_role("analyst")),
+                        db: AsyncSession = Depends(get_db)) -> dict:
+    d = _norm_domain(body.domain)
+    if body.sources and set(body.sources) - set(dom.DOMAIN_SOURCES):
+        raise HTTPException(422, "Fuentes desconocidas.")
+    local = d.rsplit(".", 1)[-1] in _LOCAL_TLDS
+    ordered = await _run_lookup(request, db, user, "domain", d, body.refresh, body.sources, dom.DOMAIN_SOURCES,
+                                lambda src: "Dominio interno: no se envía a servicios externos." if local and src.id in ("rdap", "crtsh") else None)
+    await audit(db, "intel.domain", username=user.username, target=d, ip=client_ip(request),
+                details={"refresh": body.refresh, "queried": [x["id"] for x in ordered if not x["cached"] and x["status"] != "skipped"]})
+    return {"domain": d, "sources": ordered, "summary": summarize_domain(ordered), "queried_at": utcnow()}
+
+
+@router.get("/domain/history")
+async def domain_history(_: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+                         limit: int = Query(50, ge=1, le=500)) -> list[dict]:
+    q = (select(IntelCache.value, func.max(IntelCache.fetched_at)).where(IntelCache.kind == "domain")
+         .group_by(IntelCache.value).order_by(func.max(IntelCache.fetched_at).desc()).limit(limit))
+    out = []
+    for value, last in (await db.execute(q)).all():
+        rows = {r.source: r for r in (await db.execute(select(IntelCache).where(IntelCache.kind == "domain", IntelCache.value == value))).scalars()}
+        rd = rows.get("rdap")
+        tls = rows.get("tls")
+        out.append({"domain": value, "last": last,
+                    "registrar": (rd.data or {}).get("registrar") if rd and rd.status == "ok" else None,
+                    "expires": (rd.data or {}).get("expires") if rd and rd.status == "ok" else None,
+                    "tls_days_left": (tls.data or {}).get("days_left") if tls and tls.status == "ok" else None})
+    return out
+
+
+@router.get("/domain/{domain}")
+async def cached_domain(domain: str, _: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> dict:
+    d = _norm_domain(domain)
+    rows = {r.source: r for r in (await db.execute(select(IntelCache).where(IntelCache.kind == "domain", IntelCache.value == d))).scalars()}
+    if not rows:
+        raise HTTPException(404, "Este dominio no se ha consultado todavía.")
+    ordered = [_entry(s, d, rows[s.id].status, rows[s.id], cached=True) if s.id in rows
+               else _entry(s, d, "skipped", error="Sin datos guardados.") for s in dom.DOMAIN_SOURCES.values()]
+    return {"domain": d, "sources": ordered, "summary": summarize_domain(ordered), "queried_at": max(r.fetched_at for r in rows.values())}

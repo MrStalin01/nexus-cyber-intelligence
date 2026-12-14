@@ -105,3 +105,16 @@ export interface IpLookup {
   };
 }
 export interface IpHistoryRow { ip: string; last: string; sources: number; country: string | null; org: string | null; abuse_score: number | null }
+
+// DNS & Domains
+export interface DomainLookup {
+  domain: string; queried_at: string; sources: IntelSourceResult[];
+  summary: {
+    resolves_to?: string[]; mail?: string[]; dnssec?: boolean;
+    email?: { spf: string | null; dmarc: string | null; dmarc_policy?: string | null; notes: string[] };
+    registration?: { registrar?: string; registered?: string; expires?: string };
+    tls?: { valid: boolean; days_left: number; issuer: string | null; protocol: string | null; verify_error?: string | null };
+    subdomains?: number;
+  };
+}
+export interface DomainHistoryRow { domain: string; last: string; registrar: string | null; expires: string | null; tls_days_left: number | null }

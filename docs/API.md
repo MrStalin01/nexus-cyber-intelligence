@@ -84,3 +84,6 @@ POST /api/jobs
 | GET | `/api/intel/ip/history` | viewer | IP consultadas, con país, organización y puntuación de abuso si existen |
 | GET | `/api/intel/ip/{ip}` | viewer | Sólo datos guardados (no consulta fuentes) |
 | GET | `/api/intel/sources` | viewer | Fuentes y si tienen clave configurada |
+| POST | `/api/intel/domain` | analyst | `{domain, refresh?, sources?}`: DNS, RDAP, crt.sh, TLS (caché 24 h) |
+| GET | `/api/intel/domain/history` | viewer | Dominios consultados |
+| GET | `/api/intel/domain/{domain}` | viewer | Sólo datos guardados |

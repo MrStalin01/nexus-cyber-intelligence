@@ -23,6 +23,7 @@ dependencies = [
     "defusedxml>=0.7.1",
     "psutil>=6.0",
     "python-multipart>=0.0.18",
+    "dnspython>=2.7",
 ]
 
 [project.optional-dependencies]

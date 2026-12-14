@@ -25,7 +25,8 @@ que falta. Plataforma objetivo prioritaria: **Kali Linux, Debian y Ubuntu**.
 | Network Scanner: Nmap (4 perfiles), RustScan, L0p4Map e importación de resultados; hosts, puertos, topología lógica, comparación e historial | ✅ |
 | Interfaz: login, Dashboard, Tool Manager, Settings (claves, usuarios, auditoría), proyectos y alcance | ✅ |
 | IP Intelligence: RDAP, IPinfo, Shodan InternetDB, Tor, AbuseIPDB, VirusTotal, OTX; mapa offline; caché e historial | ✅ |
-| Módulos OSINT, Web, CTI, Geo, DNS, Forensics, Utilities | ⏳ Fase 4 (la página muestra qué incluirá y el estado de sus herramientas) |
+| DNS & Domains: registros, SPF/DMARC/CAA, DNSSEC, RDAP, crt.sh, certificado TLS, Subfinder | ✅ |
+| Módulos OSINT, Web, CTI, Geo, Forensics, Utilities | ⏳ Fase 4 (la página muestra qué incluirá y el estado de sus herramientas) |
 | Informes PDF/HTML/JSON/CSV | ⏳ Fase 5 |
 
 ## Instalación (Kali / Debian / Ubuntu)
