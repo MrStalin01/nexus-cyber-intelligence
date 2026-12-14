@@ -100,3 +100,28 @@ async def test_errors_are_not_cached(app, admin_client):
         assert CALLS.count("internetdb.shodan.io") == 2
     finally:
         app.state.intel_transport = None
+
+
+async def test_connect_failure_retries_over_ipv4(monkeypatch):
+    """Si la primera conexión falla (p. ej. IPv6 sin salida), se reintenta forzando IPv4."""
+    from nexus.intel import ip as ipintel
+
+    calls = []
+
+    def fail(req):
+        calls.append("default")
+        raise httpx.ConnectTimeout("timeout", request=req)
+
+    def ok(req):
+        calls.append("ipv4")
+        return httpx.Response(200, json={"ports": [53], "hostnames": [], "tags": [], "vulns": [], "cpes": []})
+
+    real_client = httpx.AsyncClient
+
+    def fake_client(*a, transport=None, **kw):
+        return real_client(*a, transport=transport or httpx.MockTransport(fail), **kw)
+
+    monkeypatch.setattr(ipintel.httpx, "AsyncClient", fake_client)
+    monkeypatch.setattr(ipintel, "_ipv4_transport", lambda: httpx.MockTransport(ok))
+    status, data, err = await ipintel.run_source(ipintel.SOURCES["internetdb"], "8.8.8.8", None)
+    assert calls == ["default", "ipv4"] and status == "ok" and data["ports"] == [53]

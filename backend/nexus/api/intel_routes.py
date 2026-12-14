@@ -179,6 +179,8 @@ async def cached_ip(ip: str, request: Request, user: CurrentUser = Depends(get_c
     rows = {r.source: r for r in (await db.execute(select(IntelCache).where(IntelCache.kind == "ip", IntelCache.value == ip))).scalars()}
     if not rows:
         raise HTTPException(404, "Esta IP no se ha consultado todavía.")
-    ordered = [_entry(s, ip, rows[s.id].status, rows[s.id], cached=True) for s in ipintel.SOURCES.values() if s.id in rows]
+    ordered = [_entry(s, ip, rows[s.id].status, rows[s.id], cached=True) if s.id in rows
+               else _entry(s, ip, "skipped", error="Sin datos guardados (no se consultó: faltaba la clave o no estaba seleccionada).")
+               for s in ipintel.SOURCES.values()]
     return {"ip": ip, "classification": ipintel.classify(ip), "reverse_dns": None, "sources": ordered,
             "summary": summarize(ordered), "queried_at": max(r.fetched_at for r in rows.values())}

@@ -188,16 +188,32 @@ SOURCES: dict[str, Source] = {s.id: s for s in [
 ]}
 
 
+def _ipv4_transport() -> httpx.AsyncBaseTransport:
+    # local_address="0.0.0.0" obliga a usar IPv4. httpx no implementa «Happy Eyeballs»: si el equipo tiene IPv6
+    # configurado pero sin salida real, la conexión por IPv6 se queda colgada hasta el timeout.
+    return httpx.AsyncHTTPTransport(local_address="0.0.0.0")
+
+
 async def run_source(src: Source, ip: str, key: str | None, timeout: float = 15.0,
                      transport: httpx.AsyncBaseTransport | None = None) -> tuple[str, dict[str, Any] | None, str | None]:
-    """Devuelve (status, data, error)."""
-    try:
-        async with httpx.AsyncClient(timeout=timeout, headers=UA, transport=transport) as c:
-            data = await src.fetch(c, ip, key)
-        return ("ok", data, None) if data else ("no_data", None, None)
-    except NoData:
-        return "no_data", None, None
-    except httpx.HTTPError as exc:
-        return "error", None, f"No se pudo contactar con {src.name}: {exc.__class__.__name__}."
-    except (RuntimeError, ValueError, KeyError, TypeError) as exc:
-        return "error", None, str(exc)[:300]
+    """Devuelve (status, data, error). Si la conexión falla, reintenta una vez forzando IPv4."""
+    attempts = [transport] if transport is not None else [None, "ipv4"]
+    last_exc: Exception | None = None
+    for i, t in enumerate(attempts):
+        try:
+            tr = _ipv4_transport() if t == "ipv4" else t
+            async with httpx.AsyncClient(timeout=httpx.Timeout(timeout, connect=7.0), headers=UA, transport=tr) as c:
+                data = await src.fetch(c, ip, key)
+            return ("ok", data, None) if data else ("no_data", None, None)
+        except NoData:
+            return "no_data", None, None
+        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+            last_exc = exc
+            continue
+        except httpx.HTTPError as exc:
+            return "error", None, f"No se pudo contactar con {src.name}: {exc.__class__.__name__}."
+        except (RuntimeError, ValueError, KeyError, TypeError) as exc:
+            return "error", None, str(exc)[:300]
+    tried = "también por IPv4" if len(attempts) > 1 else ""
+    return "error", None, (f"No se pudo conectar con {src.name} ({last_exc.__class__.__name__}{', ' + tried if tried else ''}). "
+                           "Revisa la salida a Internet, el proxy (HTTPS_PROXY) o el cortafuegos.")
