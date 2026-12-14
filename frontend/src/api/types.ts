@@ -77,9 +77,10 @@ export interface NmapHost {
   state: string | null; reason: string | null; ip?: string; mac?: string; vendor?: string | null; distance?: number;
   addresses: { addr: string; type: string; vendor?: string }[]; hostnames: { name: string; type: string }[];
   ports: NmapPort[]; os: { name: string; accuracy: number }[];
+  role?: string | null; os_hint?: string | null; ttl?: number | null; // L0p4Map
 }
 export interface NmapResult {
-  scanner: "nmap"; version: string | null; args: string | null; start: number | null; finished: number | null;
+  scanner: "nmap" | "rustscan" | "l0p4map"; version: string | null; args: string | null; start: number | null; finished: number | null;
   elapsed_s: number | null; exit: string | null; summary: string | null; hosts_up: number | null; hosts_down: number | null;
-  hosts: NmapHost[];
+  hosts: NmapHost[]; note?: string; warnings?: string[]; imported?: boolean; imported_from?: string;
 }

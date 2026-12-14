@@ -231,6 +231,11 @@ class ToolAdapter:
     def parse_progress(self, line: str) -> int | None:
         return None
 
+    def implicit_targets(self, action: ActionSpec, params: BaseModel) -> list[tuple[str, str]]:
+        """Hosts que la herramienta contacta por su cuenta además del objetivo pedido: (host, motivo).
+        Cada uno debe estar también dentro del alcance autorizado."""
+        return []
+
     def parse_result(self, action: ActionSpec, params: BaseModel, ctx: JobContext, exit_code: int) -> dict[str, Any]:
         return {}
 

@@ -83,6 +83,12 @@ async def create_job(body: JobIn, request: Request, user: CurrentUser = Depends(
         decision = check_scope(str(target), project.targets)
         if not decision.allowed:
             await deny(f"Objetivo no autorizado: {decision.reason}")
+        # Hosts que la herramienta contacta por su cuenta además del objetivo (p. ej. la puerta de enlace en L0p4Map).
+        for extra, why in adapter.implicit_targets(action, params):
+            d2 = check_scope(extra, project.targets)
+            if not d2.allowed:
+                await deny(f"{adapter.manifest.name} también contacta con {extra} ({why}), que no está en el alcance "
+                           f"autorizado del proyecto. Autorízalo o usa otra herramienta.")
 
     if action.requires_privileges and not status.privileged:
         await deny("Esta acción necesita privilegios de red (root o setcap cap_net_raw sobre el binario). "
@@ -104,6 +110,51 @@ async def create_job(body: JobIn, request: Request, user: CurrentUser = Depends(
                 ip=ip, details={"job_id": job.id, "tool": job.tool_id, "action": job.action_id,
                                 "project_id": job.project_id, "command": job.command})
     app.state.jobs.submit(job.id)
+    return job_out(job, full=True)
+
+
+class ImportIn(BaseModel):
+    tool_id: str = Field(..., pattern="^(nmap|l0p4map|rustscan)$")
+    project_id: int
+    filename: str = Field("resultado", max_length=200)
+    content: str = Field(..., min_length=2, max_length=10_000_000)
+
+
+def _parse_import(tool_id: str, content: str) -> dict:
+    if tool_id == "nmap":
+        from nexus.tools.adapters.nmap.adapter import parse_nmap_xml
+        return parse_nmap_xml(content)
+    if tool_id == "l0p4map":
+        from nexus.tools.adapters.l0p4map.adapter import parse_l0p4map_json
+        return parse_l0p4map_json(content)
+    from nexus.tools.adapters.rustscan.adapter import parse_greppable
+    return parse_greppable(content)
+
+
+@router.post("/import", status_code=201)
+async def import_result(body: ImportIn, request: Request, user: CurrentUser = Depends(require_role("analyst")),
+                        db: AsyncSession = Depends(get_db)) -> dict:
+    """Importa la salida de una herramienta ejecutada fuera de NEXUS (Nmap XML, L0p4Map JSON, RustScan -g).
+    No envía tráfico: sólo parsea el fichero. Queda marcado como importado y auditado."""
+    if await db.get(Project, body.project_id) is None:
+        raise HTTPException(404, "Proyecto no encontrado.")
+    try:
+        result = _parse_import(body.tool_id, body.content)
+    except Exception as exc:  # XML/JSON mal formado o de otra herramienta
+        raise HTTPException(422, f"No se pudo leer el fichero como salida de {body.tool_id}: {str(exc)[:200]}") from None
+    if body.tool_id == "rustscan" and not result["hosts"]:
+        raise HTTPException(422, "No se encontró ninguna línea «IP -> [puertos]» de RustScan (-g).")
+    from nexus.db.models import utcnow
+    now = utcnow()
+    hosts = [h.get("ip") for h in result.get("hosts", [])]
+    job = Job(tool_id=body.tool_id, action_id="import", project_id=body.project_id, created_by=user.username,
+              params={"target": hosts[0] if len(hosts) == 1 else f"{len(hosts)} hosts", "imported_from": body.filename},
+              status="done", progress=100, started_at=now, finished_at=now, exit_code=0,
+              result={**result, "imported": True, "imported_from": body.filename}, tool_version=result.get("version"))
+    db.add(job)
+    await db.commit()
+    await audit(db, "jobs.import", username=user.username, target=body.filename[:500], ip=client_ip(request),
+                details={"job_id": job.id, "tool": body.tool_id, "project_id": body.project_id, "hosts": len(hosts)})
     return job_out(job, full=True)
 
 

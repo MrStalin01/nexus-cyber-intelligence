@@ -22,7 +22,7 @@ que falta. Plataforma objetivo prioritaria: **Kali Linux, Debian y Ubuntu**.
 | Servicios locales (SpiderFoot, ZAP, God's Eye View): iniciar, detener, abrir, logs | ✅ |
 | Dashboard: gráficos de actividad, historial de trabajos filtrable, actividad de auditoría | ✅ |
 | Scope Guard: proyectos con objetivos autorizados, límites de rango, auditoría de denegaciones | ✅ |
-| Network Scanner (Nmap): 4 perfiles, progreso en vivo, hosts, puertos, topología lógica, comparación e historial | ✅ |
+| Network Scanner: Nmap (4 perfiles), RustScan, L0p4Map e importación de resultados; hosts, puertos, topología lógica, comparación e historial | ✅ |
 | Interfaz: login, Dashboard, Tool Manager, Settings (claves, usuarios, auditoría), proyectos y alcance | ✅ |
 | Módulos OSINT, IP, Network, Web, CTI, Geo, DNS, Forensics, Utilities | ⏳ Fase 4 (la página muestra qué incluirá y el estado de sus herramientas) |
 | Informes PDF/HTML/JSON/CSV | ⏳ Fase 5 |

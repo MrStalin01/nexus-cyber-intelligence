@@ -52,6 +52,7 @@ guiones, comodines, listas, espacios y metacaracteres.
 | Método | Ruta | Rol | Descripción |
 |---|---|---|---|
 | POST | `/api/jobs` | analyst | `{tool_id, action_id, params, project_id}`. Comprueba disponibilidad, parámetros, alcance y privilegios |
+| POST | `/api/jobs/import` | analyst | `{tool_id: nmap\|l0p4map\|rustscan, project_id, filename, content}`: importa la salida de una ejecución externa (sin tráfico) |
 | GET | `/api/jobs?status=&tool_id=&project_id=` | viewer | Historial |
 | GET | `/api/jobs/{id}` | viewer | Detalle con `command` exacto, `result` y `error` |
 | GET | `/api/jobs/{id}/log` | viewer | Salida de la herramienta |
