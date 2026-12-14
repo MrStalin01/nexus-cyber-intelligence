@@ -19,7 +19,7 @@ from nexus import __version__
 from nexus.core.auth import CurrentUser, get_current_user, get_ws_user, require_role
 from nexus.db.models import AuditLog, Job, Project, ToolConfig, utcnow
 from nexus.db.session import get_db, sessionmaker
-from nexus.tools.base import current_platform, linux_distro, run_capture
+from nexus.tools.base import current_platform, docker_daemon_version, linux_distro, run_capture
 
 router = APIRouter(prefix="/api", tags=["system"])
 _STARTED = time.time()
@@ -32,13 +32,9 @@ async def health() -> dict:
 
 async def docker_status() -> dict:
     exe = shutil.which("docker")
-    if exe is None:
-        return {"installed": False, "running": False, "message": "Docker no está instalado.", "containers": []}
-    out = await run_capture([exe, "info", "--format", "{{json .ServerVersion}}"], timeout=8)
-    if out is None or "permission denied" in out.lower() or "cannot connect" in out.lower() or "error" in out.lower():
-        msg = "Docker instalado pero el demonio no responde o el usuario no tiene permiso (grupo docker)."
-        return {"installed": True, "running": False, "message": msg, "detail": (out or "").strip()[:300], "containers": []}
-    version = out.strip().strip('"')
+    version, reason = await docker_daemon_version()
+    if version is None:
+        return {"installed": exe is not None, "running": False, "message": reason, "containers": []}
     ps = await run_capture([exe, "ps", "-a", "--format", "{{json .}}"], timeout=8) or ""
     containers = []
     for line in ps.splitlines():

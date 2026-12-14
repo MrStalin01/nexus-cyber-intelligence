@@ -1,0 +1,25 @@
+# NEXUS en Docker (Linux).
+#
+# Se usa network_mode: host para que Nmap vea la red real (ARP/L2). NEXUS sigue escuchando sólo en
+# 127.0.0.1 (NEXUS_HOST), así que no queda expuesto a la red.
+# En Docker Desktop (Windows/macOS) el modo host no da acceso a la LAN: use la instalación nativa.
+services:
+  nexus:
+    build: .
+    image: nexus-cyber-intelligence:local
+    container_name: nexus
+    network_mode: host
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NEXUS_DATA_DIR: /app/data
+      NEXUS_TOOLS_DIR: /app/tools
+    volumes:
+      - ./data:/app/data
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+    restart: unless-stopped
+    # Herramientas opcionales en contenedor (ZAP, SpiderFoot, God's Eye View…) se añadirán como
+    # perfiles en la Fase 4: `docker compose --profile zap up -d`.
