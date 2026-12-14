@@ -1,0 +1,27 @@
+id: nuclei
+name: Nuclei
+description: Escáner basado en plantillas (ProjectDiscovery). Por defecto excluye plantillas intrusivas/DoS/fuzzing.
+category: websec
+license: MIT
+homepage: https://github.com/projectdiscovery/nuclei
+platforms:
+- linux
+- windows
+integration:
+  mode: cli
+  status: planned
+executables:
+- nuclei
+version:
+  args:
+  - -version
+  regex: v(\d+\.\d+\.\d+)
+install:
+  kali:
+  - method: apt
+    packages:
+    - nuclei
+    requires_root: true
+  debian:
+  - method: go-release
+    repo: projectdiscovery/nuclei

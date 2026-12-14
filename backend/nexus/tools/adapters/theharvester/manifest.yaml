@@ -1,0 +1,33 @@
+id: theharvester
+name: theHarvester
+description: Recopilación OSINT de correos, subdominios, hosts y nombres desde fuentes públicas.
+category: osint
+license: GPL-2.0
+homepage: https://github.com/laramies/theHarvester
+platforms:
+- linux
+integration:
+  mode: cli
+  status: planned
+executables:
+- theHarvester
+- theharvester
+version:
+  args:
+  - -h
+  regex: theHarvester (\d+\.\d+\.\d+)
+install:
+  kali:
+  - method: apt
+    packages:
+    - theharvester
+    requires_root: true
+  debian:
+  - method: venv-git
+    repo: https://github.com/laramies/theHarvester
+    notes: Requiere Python 3.12+.
+api_keys:
+- shodan
+- hunter
+- securitytrails
+- virustotal

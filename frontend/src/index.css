@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #05080d;
+  --color-panel: #0b1119;
+  --color-panel-2: #101824;
+  --color-line: #1c2735;
+  --color-muted: #7d8a9c;
+  --color-text: #d6dee8;
+  --color-accent: #22d3ee;
+  --color-ok: #34d399;
+  --color-warn: #fbbf24;
+  --color-bad: #f87171;
+  --color-info: #60a5fa;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html, body, #root { height: 100%; }
+body { @apply bg-bg text-text antialiased; font-family: var(--font-sans); }
+::selection { background: color-mix(in oklab, var(--color-accent) 35%, transparent); }
+* { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+
+@utility panel {
+  @apply rounded-lg border border-line bg-panel;
+}
+@utility input {
+  @apply w-full rounded-md border border-line bg-panel-2 px-3 py-2 text-sm text-text placeholder:text-muted/70 outline-none focus:border-accent/70 focus:ring-1 focus:ring-accent/40 disabled:opacity-50;
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-accent/90 text-bg hover:bg-accent;
+}
+@utility btn-ghost {
+  @apply btn border border-line bg-panel-2 text-text hover:border-accent/50 hover:text-accent;
+}
+@utility btn-danger {
+  @apply btn border border-bad/40 bg-bad/10 text-bad hover:bg-bad/20;
+}

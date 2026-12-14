@@ -1,0 +1,32 @@
+id: amass
+name: OWASP Amass
+description: Enumeración de subdominios y mapeo de superficie de ataque (modo pasivo por defecto).
+category: dns
+license: Apache-2.0
+homepage: https://github.com/owasp-amass/amass
+platforms:
+- linux
+- windows
+integration:
+  mode: cli
+  status: planned
+executables:
+- amass
+version:
+  args:
+  - -version
+  regex: v?(\d+\.\d+\.\d+)
+install:
+  kali:
+  - method: apt
+    packages:
+    - amass
+    requires_root: true
+  debian:
+  - method: go-release
+    repo: owasp-amass/amass
+api_keys:
+- securitytrails
+- shodan
+- virustotal
+- censys

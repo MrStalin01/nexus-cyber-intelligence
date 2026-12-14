@@ -1,6 +1,6 @@
 # Datos locales y secretos
-data/
-tools/
+/data/
+/tools/
 .env
 *.key
 # Python

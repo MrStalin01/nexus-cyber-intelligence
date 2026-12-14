@@ -1,0 +1,29 @@
+id: l0p4map
+name: L0p4Map
+description: Mapeo y monitorización de red con topología (HaxL0p4). Integrado por su CLI JSON en un venv propio.
+category: network
+license: GPL-3.0-or-later
+homepage: https://github.com/HaxL0p4/L0p4Map
+docs: https://github.com/HaxL0p4/L0p4Map#readme
+platforms:
+- linux
+integration:
+  mode: cli
+  status: planned
+  notes: 'Fase 4: CLI `scan -o json` (Linux). Su CLI usa os.getuid y no funciona en Windows.'
+executables:
+- l0p4map
+install:
+  kali:
+  - method: venv-git
+    repo: https://github.com/HaxL0p4/L0p4Map
+  debian:
+  - method: venv-git
+    repo: https://github.com/HaxL0p4/L0p4Map
+dependencies:
+- nmap
+- libpcap
+- Python 3.11+
+requirements:
+- Root para ARP y captura.
+requires_privileges: true

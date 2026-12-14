@@ -1,0 +1,92 @@
+# NEXUS Cyber Intelligence
+
+Plataforma local de ciberseguridad que reúne OSINT, IP intelligence, escaneo de redes autorizado, auditoría web,
+threat intelligence, GEOINT y análisis forense en un único dashboard con estética SOC.
+
+> **Uso responsable.** Todas las funciones de reconocimiento activo, escaneo y auditoría están limitadas por diseño a
+> objetivos autorizados dentro de un proyecto. Úsala sólo sobre sistemas propios o con autorización expresa.
+
+**Estado:** Fase 2 (infraestructura) completada. Ver [docs/PROGRESS.md](docs/PROGRESS.md) para el estado exacto y lo
+que falta. Plataforma objetivo prioritaria: **Kali Linux, Debian y Ubuntu**.
+
+## Qué funciona hoy
+
+| Área | Estado |
+|---|---|
+| Backend FastAPI + SQLite (WAL) con migraciones Alembic | ✅ |
+| Autenticación local (Argon2id, sesiones HttpOnly, CSRF, roles, bloqueo por intentos) | ✅ |
+| Claves API cifradas (Fernet) con prueba real por proveedor | ✅ (IPinfo, AbuseIPDB, VirusTotal, Shodan, abuse.ch, OTX, NVD, GitHub) |
+| Cola de trabajos persistente, supervisor de procesos sin shell, límites y cancelación, WebSocket | ✅ |
+| Tool Manager: 19 herramientas con detección real de instalación, versión y privilegios | ✅ (instalación desde la UI: Fase 3) |
+| Scope Guard: proyectos con objetivos autorizados, límites de rango, auditoría de denegaciones | ✅ |
+| Nmap: 4 perfiles cerrados (descubrimiento, puertos, servicios, SO) con resultados parseados | ✅ por API · interfaz en Fase 4 |
+| Interfaz: login, Dashboard, Tool Manager, Settings (claves, usuarios, auditoría), proyectos y alcance | ✅ |
+| Módulos OSINT, IP, Network, Web, CTI, Geo, DNS, Forensics, Utilities | ⏳ Fase 4 (la página muestra qué incluirá y el estado de sus herramientas) |
+| Informes PDF/HTML/JSON/CSV | ⏳ Fase 5 |
+
+## Instalación (Kali / Debian / Ubuntu)
+
+```bash
+git clone https://github.com/MrStalin01/nexus-cyber-intelligence.git
+cd nexus-cyber-intelligence
+./scripts/install-linux.sh        # muestra lo que instala y pide confirmación
+./scripts/start.sh                # http://127.0.0.1:8700
+```
+
+La primera vez que abras la web se te pedirá crear el usuario administrador (mínimo 12 caracteres).
+
+Requisitos: Python 3.11+, Node.js 20.19+ o 22.12+ para compilar la interfaz (si no lo tienes y hay Docker, el
+instalador compila dentro de un contenedor `node:22-slim`), y `nmap`.
+
+### Con Docker
+
+```bash
+cp .env.example .env
+docker compose up -d --build      # http://127.0.0.1:8700
+```
+
+El contenedor usa `network_mode: host` para que Nmap vea tu red real, pero NEXUS sigue escuchando sólo en
+`127.0.0.1`. Los datos quedan en `./data`.
+
+### Desarrollo
+
+```bash
+./scripts/dev.sh                  # API con recarga en :8700 + Vite en http://127.0.0.1:5173
+cd backend && .venv/bin/python -m pytest
+cd frontend && npm test && npm run typecheck
+```
+
+## Estructura
+
+```
+backend/      API FastAPI (nexus/): core (auth, scope, secretos, auditoría), db, jobs, tools (adaptadores), providers, api
+frontend/     React 19 + TypeScript + Vite + Tailwind 4
+scripts/      install-linux.sh, start.sh, dev.sh, update.sh
+docs/         arquitectura (Fase 1), progreso, API, seguridad, resolución de problemas
+data/         (no versionado) base de datos, logs, resultados de trabajos, master.key
+tools/        (no versionado) herramientas instaladas por NEXUS
+```
+
+## Seguridad de la plataforma
+
+- Escucha sólo en `127.0.0.1`; exponerla en la red exige `NEXUS_ALLOW_LAN=true`.
+- El frontend nunca envía comandos: sólo herramienta, acción y parámetros tipados; el backend construye la lista de
+  argumentos sin shell y con `--` antes del objetivo.
+- Los procesos se ejecutan en su propio grupo, con límite de memoria, tiempo máximo y tamaño de salida, y sin
+  heredar las variables `NEXUS_*`.
+- Claves API cifradas con una clave maestra fuera de la base de datos (`data/master.key`, permisos 600).
+- Cabeceras CSP estrictas, `X-Frame-Options: DENY`, cookies `SameSite=Strict`, protección CSWSH en WebSockets.
+
+Más detalle en [docs/SECURITY.md](docs/SECURITY.md).
+
+## Documentación
+
+- [docs/FASE1_ARQUITECTURA.md](docs/FASE1_ARQUITECTURA.md): análisis de los 4 repositorios, compatibilidad, arquitectura, riesgos y claves API.
+- [docs/PROGRESS.md](docs/PROGRESS.md): estado exacto del proyecto para retomarlo en otra sesión.
+- [docs/API.md](docs/API.md): endpoints (la referencia interactiva está en `/api/docs`).
+- [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): problemas habituales.
+
+## Licencia
+
+Código de NEXUS: MIT. Las herramientas integradas conservan sus propias licencias (GPL, AGPL, Apache, MIT, NPSL,
+propietarias) y se ejecutan como programas independientes, sin incorporar su código. Ver la tabla de la Fase 1.

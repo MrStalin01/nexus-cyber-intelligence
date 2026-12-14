@@ -1,0 +1,32 @@
+id: rustscan
+name: RustScan
+description: Descubrimiento rápido de puertos que entrega los puertos abiertos a Nmap.
+category: network
+license: GPL-3.0
+homepage: https://github.com/bee-san/RustScan
+platforms:
+- linux
+integration:
+  mode: cli
+  status: planned
+executables:
+- rustscan
+version:
+  args:
+  - --version
+  regex: (\d+\.\d+\.\d+)
+install:
+  kali:
+  - method: apt
+    packages:
+    - rustscan
+    requires_root: true
+  debian:
+  - method: go-release
+    repo: bee-san/RustScan
+    notes: Paquete .deb de las releases oficiales.
+  docker:
+  - method: docker
+    image: rustscan/rustscan:latest
+dependencies:
+- nmap

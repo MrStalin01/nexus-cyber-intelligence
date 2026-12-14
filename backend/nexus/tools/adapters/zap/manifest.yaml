@@ -1,0 +1,27 @@
+id: zap
+name: OWASP ZAP
+description: Escáner de aplicaciones web con API REST (spider y escaneo pasivo; activo sólo con autorización).
+category: websec
+license: Apache-2.0
+homepage: https://www.zaproxy.org
+platforms:
+- linux
+- windows
+integration:
+  mode: service
+  status: planned
+executables:
+- zaproxy
+install:
+  kali:
+  - method: apt
+    packages:
+    - zaproxy
+    requires_root: true
+  docker:
+  - method: docker
+    image: zaproxy/zap-stable
+    notes: Publicado sólo en 127.0.0.1:8090 con API key generada.
+service:
+  health_url: http://127.0.0.1:8090/
+  default_port: 8090

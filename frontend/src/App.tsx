@@ -1,0 +1,29 @@
+import { Route, Routes } from "react-router-dom";
+import Layout from "@/components/Layout";
+import { NAV } from "@/components/nav";
+import { Spinner } from "@/components/ui";
+import { useAuth } from "@/lib/auth";
+import DashboardPage from "@/pages/DashboardPage";
+import LoginPage from "@/pages/LoginPage";
+import ModulePage from "@/pages/ModulePage";
+import ReportsPage from "@/pages/ReportsPage";
+import SettingsPage from "@/pages/SettingsPage";
+import ToolsPage from "@/pages/ToolsPage";
+
+export default function App() {
+  const { status, loading } = useAuth();
+  if (loading) return <div className="flex h-full items-center justify-center"><Spinner label="Conectando con la API…" /></div>;
+  if (!status?.authenticated) return <LoginPage />;
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<DashboardPage />} />
+        <Route path="tools" element={<ToolsPage />} />
+        <Route path="reports" element={<ReportsPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+        {NAV.filter((n) => n.module).map((n) => <Route key={n.to} path={n.to.slice(1)} element={<ModulePage item={n} />} />)}
+        <Route path="*" element={<DashboardPage />} />
+      </Route>
+    </Routes>
+  );
+}

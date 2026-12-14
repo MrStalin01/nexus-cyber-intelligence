@@ -1,0 +1,34 @@
+id: spiderfoot
+name: SpiderFoot
+description: Automatización OSINT con más de 200 módulos; se integra por su servidor web/API.
+category: osint
+license: MIT
+homepage: https://github.com/smicallef/spiderfoot
+platforms:
+- linux
+integration:
+  mode: service
+  status: planned
+executables:
+- spiderfoot
+install:
+  kali:
+  - method: apt
+    packages:
+    - spiderfoot
+    requires_root: true
+  debian:
+  - method: venv-git
+    repo: https://github.com/smicallef/spiderfoot
+  docker:
+  - method: docker
+    image: ghcr.io/smicallef/spiderfoot
+service:
+  health_url: http://127.0.0.1:5001/
+  open_url: http://127.0.0.1:5001/
+  default_port: 5001
+api_keys:
+- shodan
+- virustotal
+- hunter
+- securitytrails

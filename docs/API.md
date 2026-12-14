@@ -1,0 +1,69 @@
+# API de NEXUS
+
+Base: `http://127.0.0.1:8700`. Referencia interactiva (OpenAPI): `/api/docs`.
+
+Autenticación por cookie de sesión `nexus_session` (HttpOnly). Toda petición que modifica datos (POST, PUT, PATCH,
+DELETE) debe enviar la cabecera `X-CSRF-Token` con el valor de la cookie `nexus_csrf`.
+
+Roles: `viewer` (consulta), `analyst` (ejecuta análisis y gestiona proyectos), `admin` (usuarios, claves, rutas de herramientas, auditoría).
+
+## Sistema
+| Método | Ruta | Rol | Descripción |
+|---|---|---|---|
+| GET | `/api/health` | público | Estado y versión |
+| GET | `/api/system/status` | viewer | Plataforma, CPU/memoria/disco, herramientas por estado, Docker, trabajos recientes, denegaciones 7 días |
+| GET | `/api/audit?limit=&offset=&action=&outcome=` | admin | Registro de auditoría |
+
+## Autenticación y usuarios
+| Método | Ruta | Rol | Descripción |
+|---|---|---|---|
+| GET | `/api/auth/status` | público | `setup_required`, `authenticated`, `user`, `csrf_token` |
+| POST | `/api/auth/setup` | público (una vez) | Crea el primer administrador `{username, password}` |
+| POST | `/api/auth/login` | público | `{username, password}`. 10 intentos/min por IP; bloqueo de cuenta tras 5 fallos (15 min) |
+| POST | `/api/auth/logout` | viewer | Cierra la sesión |
+| POST | `/api/auth/password` | viewer | `{current_password, new_password}`; cierra el resto de sesiones |
+| GET/POST | `/api/users` | admin | Lista / crea usuarios `{username, password, role}` |
+
+## Herramientas
+| Método | Ruta | Rol | Descripción |
+|---|---|---|---|
+| GET | `/api/tools` | viewer | Manifiesto + estado real (instalada, ruta, versión, privilegios) + acciones + plan de instalación |
+| GET | `/api/tools/{id}` | viewer | Igual para una herramienta |
+| PUT | `/api/tools/{id}/config` | admin | `{custom_path, enabled}`. La ruta debe ser absoluta, ejecutable y llamarse como el ejecutable declarado |
+
+## Proyectos y alcance
+| Método | Ruta | Rol | Descripción |
+|---|---|---|---|
+| GET/POST | `/api/projects` | viewer / analyst | Lista / crea `{name, description}` |
+| GET/PATCH/DELETE | `/api/projects/{id}` | viewer / analyst / admin | Consulta, edita, borra |
+| POST | `/api/projects/{id}/targets` | analyst | Autoriza objetivo `{value, attestation, include_subdomains, is_production}` |
+| DELETE | `/api/projects/{id}/targets/{tid}` | analyst | Retira objetivo |
+
+Objetivos válidos: IP, CIDR (privado ≤ /16, público ≤ /24, IPv6 ≤ /112), dominio, URL http(s). Se rechazan rangos con
+guiones, comodines, listas, espacios y metacaracteres.
+
+## Trabajos
+| Método | Ruta | Rol | Descripción |
+|---|---|---|---|
+| POST | `/api/jobs` | analyst | `{tool_id, action_id, params, project_id}`. Comprueba disponibilidad, parámetros, alcance y privilegios |
+| GET | `/api/jobs?status=&tool_id=&project_id=` | viewer | Historial |
+| GET | `/api/jobs/{id}` | viewer | Detalle con `command` exacto, `result` y `error` |
+| GET | `/api/jobs/{id}/log` | viewer | Salida de la herramienta |
+| POST | `/api/jobs/{id}/cancel` | analyst | Cancela (SIGTERM al grupo de procesos, SIGKILL a los 5 s) |
+| WS | `/api/ws/jobs` | viewer | Cambios de estado y progreso de todos los trabajos |
+| WS | `/api/ws/jobs/{id}` | viewer | Líneas de salida y progreso de un trabajo |
+
+Ejemplo (Nmap, servicios y versiones):
+```json
+POST /api/jobs
+{"tool_id": "nmap", "action_id": "services", "project_id": 1,
+ "params": {"target": "192.168.1.0/24", "ports": "top1000", "timing": 3, "max_rate": 300}}
+```
+
+## Claves de proveedores
+| Método | Ruta | Rol | Descripción |
+|---|---|---|---|
+| GET | `/api/settings/providers` | viewer | Catálogo con estado (nunca devuelve la clave, sólo los 4 últimos caracteres) |
+| PUT | `/api/settings/providers/{id}` | admin | `{api_key, test=true}`; cifra, guarda y prueba |
+| POST | `/api/settings/providers/{id}/test` | analyst | Repite la prueba real |
+| DELETE | `/api/settings/providers/{id}` | admin | Elimina la clave |

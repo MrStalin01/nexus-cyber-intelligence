@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nexus-cyber-intelligence"
+version = "0.2.0"
+description = "NEXUS Cyber Intelligence - plataforma local de OSINT, IP intelligence, escaneo autorizado, auditoría web y CTI"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "aiosqlite>=0.20",
+    "alembic>=1.14",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.6",
+    "argon2-cffi>=23.1",
+    "cryptography>=43",
+    "httpx>=0.28",
+    "pyyaml>=6.0",
+    "defusedxml>=0.7.1",
+    "psutil>=6.0",
+    "python-multipart>=0.0.18",
+]
+
+[project.optional-dependencies]
+postgres = ["asyncpg>=0.30"]
+dev = ["pytest>=8", "pytest-asyncio>=0.24"]
+
+[project.scripts]
+nexus = "nexus.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["nexus*"]
+
+[tool.setuptools.package-data]
+"nexus.tools.adapters" = ["*/manifest.yaml"]
+"nexus" = ["db/migrations/*.py", "db/migrations/versions/*.py", "db/alembic.ini"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

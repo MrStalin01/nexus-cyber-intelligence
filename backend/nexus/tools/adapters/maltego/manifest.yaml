@@ -1,0 +1,24 @@
+id: maltego
+name: Maltego
+description: Análisis visual de enlaces (propietario). Sólo lanzador y exportación de grafos NEXUS importables.
+category: osint
+license: Propietaria (Maltego Technologies)
+homepage: https://www.maltego.com
+platforms:
+- linux
+- windows
+integration:
+  mode: launcher
+  status: planned
+  notes: La edición gratuita no ofrece API; no se ejecutan transforms desde NEXUS.
+executables:
+- maltego
+install:
+  kali:
+  - method: apt
+    packages:
+    - maltego
+    requires_root: true
+  debian:
+  - method: manual
+    notes: Descargar el .deb oficial de maltego.com (requiere cuenta).

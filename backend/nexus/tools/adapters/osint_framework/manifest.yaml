@@ -1,0 +1,17 @@
+id: osint-framework
+name: OSINT Framework
+description: Árbol de recursos OSINT navegable dentro de NEXUS (sólo enlaces, sin ejecución).
+category: osint
+license: MIT
+homepage: https://github.com/lockfale/OSINT-Framework
+platforms:
+- linux
+- windows
+integration:
+  mode: data
+  status: planned
+install:
+  debian:
+  - method: venv-git
+    repo: https://github.com/lockfale/OSINT-Framework
+    notes: Sólo se usa su arf.json.

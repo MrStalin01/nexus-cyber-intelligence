@@ -1,0 +1,33 @@
+id: nikto
+name: Nikto
+description: 'Escáner de servidores web: configuraciones inseguras y ficheros conocidos.'
+category: websec
+license: GPL-2.0
+homepage: https://github.com/sullo/nikto
+platforms:
+- linux
+integration:
+  mode: cli
+  status: planned
+executables:
+- nikto
+version:
+  args:
+  - -Version
+  regex: Nikto[^\d]*(\d+\.\d+\.\d+)
+install:
+  kali:
+  - method: apt
+    packages:
+    - nikto
+    requires_root: true
+  debian:
+  - method: apt
+    packages:
+    - nikto
+    requires_root: true
+  docker:
+  - method: docker
+    image: ghcr.io/sullo/nikto
+dependencies:
+- perl

@@ -1,0 +1,26 @@
+id: cti360
+name: Radar de amenazas CTI 360
+description: Panel CTI local (FastAPI + Next.js) con ~60 fuentes públicas, KEV, abuse.ch y ATT&CK.
+category: cti
+license: MIT
+homepage: https://github.com/kobasky17/Radar-de-amenazas-CTI-360-
+platforms:
+- linux
+- windows
+integration:
+  mode: service
+  status: unavailable
+  notes: El paquete publicado (CTI360-GitHub.rar) tiene 17 ficheros dañados y no arranca.
+install:
+  debian:
+  - method: manual
+    notes: Pendiente de parche para los ficheros dañados (ver docs/FASE1_ARQUITECTURA.md).
+service:
+  health_url: http://127.0.0.1:8360/api/health
+  open_url: http://127.0.0.1:3360/
+  default_port: 8360
+api_keys:
+- abusech
+- otx
+- nvd
+- anthropic

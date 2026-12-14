@@ -1,0 +1,28 @@
+id: sherlock
+name: Sherlock
+description: Búsqueda de nombres de usuario en cientos de redes sociales.
+category: osint
+license: MIT
+homepage: https://github.com/sherlock-project/sherlock
+platforms:
+- linux
+- windows
+integration:
+  mode: cli
+  status: planned
+executables:
+- sherlock
+version:
+  args:
+  - --version
+  regex: (\d+\.\d+\.\d+)
+install:
+  kali:
+  - method: apt
+    packages:
+    - sherlock
+    requires_root: true
+  debian:
+  - method: pipx
+    packages:
+    - sherlock-project

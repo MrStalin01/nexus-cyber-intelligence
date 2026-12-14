@@ -1,0 +1,32 @@
+id: subfinder
+name: Subfinder
+description: Descubrimiento pasivo de subdominios (ProjectDiscovery).
+category: dns
+license: MIT
+homepage: https://github.com/projectdiscovery/subfinder
+platforms:
+- linux
+- windows
+integration:
+  mode: cli
+  status: planned
+executables:
+- subfinder
+version:
+  args:
+  - -version
+  regex: v(\d+\.\d+\.\d+)
+install:
+  kali:
+  - method: apt
+    packages:
+    - subfinder
+    requires_root: true
+  debian:
+  - method: go-release
+    repo: projectdiscovery/subfinder
+api_keys:
+- securitytrails
+- shodan
+- virustotal
+- censys
