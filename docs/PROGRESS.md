@@ -17,7 +17,7 @@ Este documento permite retomar el proyecto en otra sesión: qué está hecho, c�
 - **Fase 1 — Investigación y arquitectura:** ✅ completada (`FASE1_ARQUITECTURA.md`).
 - **Fase 2 — Infraestructura:** ✅ completada (fusionada en `main`, PR #1).
 - **Fase 3 — Interfaz principal:** ✅ completada (fusionada en `main`, PR #2).
-- **Fase 4 — Integraciones:** ⏳ en curso. 4.1 Network Scanner ✅ · 4.2 IP Intelligence ✅ · 4.3 OSINT ✅ · 4.4 DNS & Domains ✅ · 4.5 Threat Intelligence ✅ · 4.6 Web Security ✅ · 4.7 Geo Intelligence ✅ · 4.8 File Forensics ✅ · 4.9 Utilities pendiente.
+- **Fase 4 — Integraciones:** ⏳ en curso. 4.1 Network Scanner ✅ · 4.2 IP Intelligence ✅ · 4.3 OSINT ✅ · 4.4 DNS & Domains ✅ · 4.5 Threat Intelligence ✅ · 4.6 Web Security ✅ · 4.7 Geo Intelligence ✅ · 4.8 File Forensics ✅ · 4.9 Utilities ✅. Pendiente de revisión del usuario (PR #3).
 - **Fases 5 y 6:** no iniciadas.
 
 ## Fase 2: qué hay implementado
@@ -75,6 +75,12 @@ Frontend:
 - **Pendiente del módulo OSINT** (estaba en la descripción original): grafo de relaciones entre entidades e investigaciones guardadas por proyecto. Los metadatos de archivos se harán en File Forensics (4.8).
 - No verificado aquí contra Internet: Sherlock y theHarvester (el entorno no tiene salida a esos sitios); sus parsers se prueban con la salida real documentada en su código.
 
+## Fase 4.9: Utilities
+- `frontend/src/lib/tools.ts` + `pages/UtilitiesPage.tsx`, **en el navegador** (no se envía nada): hashes MD5/SHA-1/SHA-256/SHA-512 de texto o fichero, Base64/Base64URL/hex/URL, calculadora de subredes IPv4 e IPv6 (BigInt), JWT (cabecera, carga, fechas y avisos; sin verificar firma), regex, generador de contraseñas con `crypto.getRandomValues` sin sesgo y estimación de entropía, timestamps (s/ms/µs/ns ↔ ISO y hora local) y analizador de URL (host real, parámetros, @, punycode, IP, redirecciones abiertas).
+- **En el servidor** (`api/utils_routes.py`, rol analista, auditado): consulta DNS de un tipo concreto (PTR automático para IP), cabeceras HTTP con análisis de cabeceras de seguridad, cookies y software revelado (GET por salto, redirecciones seguidas a mano, máx. 5) y certificado TLS. Los destinos internos (localhost, privados…) sólo con un proyecto que los tenga autorizados; cada salto se comprueba.
+- WHOIS: se usa RDAP desde DNS & Domains e IP Intelligence (enlazados), en vez de duplicarlo.
+- Desaparece la página genérica «módulo en desarrollo»: todos los módulos del menú están implementados. Dependencia nueva: `spark-md5` (MIT/WTFPL), porque Web Crypto no ofrece MD5.
+
 ## Fase 4.8: File Forensics
 - `backend/nexus/intel/forensics.py` + `api/forensics_routes.py`: subida de un fichero (máx. `NEXUS_FORENSICS_MAX_MB`, 200 por defecto) a `data/forensics/tmp` con nombre neutro, permisos 600 y sin bit de ejecución; **nunca se ejecuta ni se abre con su aplicación** y se borra al terminar. Sólo se guarda el resultado (tabla `forensic_analyses`, migración `0005`).
 - Tipo real por firma (tabla propia) + libmagic (`file`), comparado con la extensión; MD5, SHA-1, SHA-256, entropía.
@@ -120,13 +126,13 @@ Frontend:
 - Dependencia nueva: `dnspython`.
 
 ## Pruebas
-- Backend: `cd backend && .venv/bin/python -m pytest` → **116 pruebas** (File Forensics con ELF, PE, DOCM, PDF y PNG reales, límites de tamaño y roles, Geo: capa propia desde la caché, comprobación de versión de Node y paso de claves a God's Eye View, Web Security con escaneos reales de Nikto y Nuclei, cliente de ZAP y controles de Shannon, Threat Intelligence con transporte simulado y ATT&CK con el bundle real, OSINT: Sherlock/theHarvester/Photon con un rastreo real de Photon y el alcance obligatorio, DNS/TLS real con certificado autofirmado, Subfinder, IP Intelligence con transporte simulado, RustScan/L0p4Map/importación y alcance de la puerta de enlace, instalador y servicios, actividad del dashboard, Scope Guard, seguridad, parser Nmap con XML reales, registro de herramientas, API: setup, CSRF, bloqueo, roles, alcance, cifrado de claves y **un escaneo Nmap real contra 127.0.0.1** y **una instalación/desinstalación real de Photon** —requiere red; `NEXUS_TEST_NO_NET=1` la omite).
-- Frontend: `cd frontend && npm test` (9 pruebas: navegación, insignias, DataTable, gráficos, plan de instalación, comparación de escaneos, limpieza de ANSI) y `npx tsc -b`.
+- Backend: `cd backend && .venv/bin/python -m pytest` → **119 pruebas** (Utilities: cabeceras HTTP contra un servidor local real con redirección, TLS local y alcance para destinos internos, File Forensics con ELF, PE, DOCM, PDF y PNG reales, límites de tamaño y roles, Geo: capa propia desde la caché, comprobación de versión de Node y paso de claves a God's Eye View, Web Security con escaneos reales de Nikto y Nuclei, cliente de ZAP y controles de Shannon, Threat Intelligence con transporte simulado y ATT&CK con el bundle real, OSINT: Sherlock/theHarvester/Photon con un rastreo real de Photon y el alcance obligatorio, DNS/TLS real con certificado autofirmado, Subfinder, IP Intelligence con transporte simulado, RustScan/L0p4Map/importación y alcance de la puerta de enlace, instalador y servicios, actividad del dashboard, Scope Guard, seguridad, parser Nmap con XML reales, registro de herramientas, API: setup, CSRF, bloqueo, roles, alcance, cifrado de claves y **un escaneo Nmap real contra 127.0.0.1** y **una instalación/desinstalación real de Photon** —requiere red; `NEXUS_TEST_NO_NET=1` la omite).
+- Frontend: `cd frontend && npm test` (14 pruebas: utilidades —Base64, subredes, JWT, contraseñas, URL, timestamps—, navegación, insignias, DataTable, gráficos, plan de instalación, comparación de escaneos, limpieza de ANSI) y `npx tsc -b`.
 - Instalador probado en Ubuntu 24.04 (contenedor de desarrollo) con `-y`.
 - No probado todavía: `docker compose build` (el entorno de desarrollo no tenía demonio Docker), Kali real.
 
 ## Siguiente paso (Fase 4: integraciones)
-1. Utilities (siguiente).
+1. Revisión de la Fase 4 por el usuario y pruebas en Kali (ZAP, Shannon, God's Eye View con Node 24, APIs CTI reales).
 2. OSINT pendiente: grafo de relaciones, investigaciones guardadas, Recon-ng y Amass.
 3. Threat Intelligence pendiente: repositorio propio de IOC y mapa de amenazas.
 4. Web Security: probar ZAP y Shannon en Kali con sus requisitos reales.

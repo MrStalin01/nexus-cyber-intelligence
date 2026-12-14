@@ -99,4 +99,7 @@ POST /api/jobs
 | POST | `/api/forensics/analyze` | analyst | multipart `file`: análisis estático (el fichero se borra al terminar; máx. `NEXUS_FORENSICS_MAX_MB`) |
 | GET | `/api/forensics?sha256=` · `/api/forensics/{id}` | viewer | Historial de análisis y detalle |
 | DELETE | `/api/forensics/{id}` | analyst | Borra un análisis (auditado) |
+| POST | `/api/utils/http` | analyst | `{url, project_id?}`: cabeceras y análisis de seguridad; destinos internos sólo con proyecto que los autorice |
+| POST | `/api/utils/tls` | analyst | `{host, port?, project_id?}`: certificado TLS |
+| POST | `/api/utils/dns` | analyst | `{name, rtype}`: una consulta DNS (PTR automático para IP) |
 | GET | `/api/intel/geo` | viewer | Capa geográfica con lo ya guardado: IP con coordenadas de IPinfo, veredicto IOC, recuento por país, IOC IP sin geolocalizar, fuente y fechas. No consulta nada |

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, Globe, Play, Search } from "lucide-react";
 import { api } from "@/api/client";
 import type { DomainHistoryRow, DomainLookup, Job, Tool } from "@/api/types";
@@ -17,7 +17,8 @@ export default function DnsPage() {
   const { user } = useAuth();
   const canQuery = user?.role === "admin" || user?.role === "analyst";
   const qc = useQueryClient();
-  const [domain, setDomain] = useState("");
+  const [params] = useSearchParams();
+  const [domain, setDomain] = useState(params.get("q") ?? "");
   const [refresh, setRefresh] = useState(false);
   const [result, setResult] = useState<DomainLookup | null>(null);
   const history = useQuery({ queryKey: ["intel", "domain", "history"], queryFn: () => api<DomainHistoryRow[]>("/api/intel/domain/history") });

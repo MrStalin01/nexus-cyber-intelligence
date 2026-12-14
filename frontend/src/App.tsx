@@ -1,12 +1,10 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import Layout from "@/components/Layout";
-import { NAV } from "@/components/nav";
 import { Spinner } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import DashboardPage from "@/pages/DashboardPage";
 import LoginPage from "@/pages/LoginPage";
-import ModulePage from "@/pages/ModulePage";
 import ReportsPage from "@/pages/ReportsPage";
 import SettingsPage from "@/pages/SettingsPage";
 import ToolsPage from "@/pages/ToolsPage";
@@ -20,6 +18,7 @@ const ThreatPage = lazy(() => import("@/pages/ThreatPage"));
 const WebSecPage = lazy(() => import("@/pages/WebSecPage"));
 const GeoPage = lazy(() => import("@/pages/GeoPage"));
 const ForensicsPage = lazy(() => import("@/pages/ForensicsPage"));
+const UtilitiesPage = lazy(() => import("@/pages/UtilitiesPage"));
 const lazyEl = (el: React.ReactNode) => <Suspense fallback={<Spinner />}>{el}</Suspense>;
 
 export default function App() {
@@ -38,10 +37,10 @@ export default function App() {
         <Route path="websec" element={lazyEl(<WebSecPage />)} />
         <Route path="geo" element={lazyEl(<GeoPage />)} />
         <Route path="forensics" element={lazyEl(<ForensicsPage />)} />
+        <Route path="utilities" element={lazyEl(<UtilitiesPage />)} />
         <Route path="tools" element={<ToolsPage />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="settings" element={<SettingsPage />} />
-        {NAV.filter((n) => n.module && !["network", "ip", "dns"].includes(n.module)).map((n) => <Route key={n.to} path={n.to.slice(1)} element={<ModulePage item={n} />} />)}
         <Route path="*" element={<DashboardPage />} />
       </Route>
     </Routes>

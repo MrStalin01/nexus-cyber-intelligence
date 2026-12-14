@@ -31,7 +31,7 @@ que falta. Plataforma objetivo prioritaria: **Kali Linux, Debian y Ubuntu**.
 | Web Security: Nuclei (sin plantillas intrusivas), Nikto, OWASP ZAP (spider/pasivo; activo con confirmación) y Shannon (análisis; explotación con doble confirmación) | ✅ |
 | Geo Intelligence: God's Eye View como servicio local (con comprobación de Node y claves de Ajustes) y mapa propio de IP investigadas e IOC por país | ✅ |
 | File Forensics: tipo real, hashes, ExifTool, PE/ELF, indicadores y reputación del hash; el fichero nunca se ejecuta y se borra tras el análisis | ✅ |
-| Módulo Utilities | ⏳ Fase 4 (la página muestra qué incluirá) |
+| Utilities: hashes, Base64/hex, subredes IPv4/IPv6, DNS, cabeceras HTTP y TLS, JWT, regex, contraseñas, timestamps, analizador de URL | ✅ |
 | Informes PDF/HTML/JSON/CSV | ⏳ Fase 5 |
 
 ## Instalación (Kali / Debian / Ubuntu)
