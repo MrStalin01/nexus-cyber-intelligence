@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import Layout from "@/components/Layout";
 import { NAV } from "@/components/nav";
@@ -8,8 +9,12 @@ import LoginPage from "@/pages/LoginPage";
 import ModulePage from "@/pages/ModulePage";
 import ReportsPage from "@/pages/ReportsPage";
 import SettingsPage from "@/pages/SettingsPage";
-import NetworkPage from "@/pages/NetworkPage";
 import ToolsPage from "@/pages/ToolsPage";
+
+// Módulos pesados (mapas, gráficos) se cargan bajo demanda.
+const IpPage = lazy(() => import("@/pages/IpPage"));
+const NetworkPage = lazy(() => import("@/pages/NetworkPage"));
+const lazyEl = (el: React.ReactNode) => <Suspense fallback={<Spinner />}>{el}</Suspense>;
 
 export default function App() {
   const { status, loading } = useAuth();
@@ -19,11 +24,12 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<DashboardPage />} />
-        <Route path="network" element={<NetworkPage />} />
+        <Route path="network" element={lazyEl(<NetworkPage />)} />
+        <Route path="ip" element={lazyEl(<IpPage />)} />
         <Route path="tools" element={<ToolsPage />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="settings" element={<SettingsPage />} />
-        {NAV.filter((n) => n.module && n.module !== "network").map((n) => <Route key={n.to} path={n.to.slice(1)} element={<ModulePage item={n} />} />)}
+        {NAV.filter((n) => n.module && !["network", "ip"].includes(n.module)).map((n) => <Route key={n.to} path={n.to.slice(1)} element={<ModulePage item={n} />} />)}
         <Route path="*" element={<DashboardPage />} />
       </Route>
     </Routes>

@@ -17,7 +17,7 @@ Este documento permite retomar el proyecto en otra sesión: qué está hecho, c�
 - **Fase 1 — Investigación y arquitectura:** ✅ completada (`FASE1_ARQUITECTURA.md`).
 - **Fase 2 — Infraestructura:** ✅ completada (fusionada en `main`, PR #1).
 - **Fase 3 — Interfaz principal:** ✅ completada (fusionada en `main`, PR #2).
-- **Fase 4 — Integraciones:** ⏳ en curso. 4.1 Network Scanner (Nmap, RustScan, L0p4Map e importación) ✅; resto de módulos pendiente.
+- **Fase 4 — Integraciones:** ⏳ en curso. 4.1 Network Scanner ✅ · 4.2 IP Intelligence ✅ (pendiente de verificar contra las APIs reales en Kali); resto pendiente.
 - **Fases 5 y 6:** no iniciadas.
 
 ## Fase 2: qué hay implementado
@@ -57,15 +57,22 @@ Frontend:
 - L0p4Map (`adapters/l0p4map/adapter.py`): CLI `scan -o json -f`. Su CLI exige root real; si NEXUS no corre como root aparece como «Requiere configuración» y se importa su JSON. **Siempre sondea la puerta de enlace por defecto** aunque no esté en el objetivo (comprobado en `core/scanner.py` y en una ejecución real): NEXUS exige que la puerta de enlace también esté autorizada (`ToolAdapter.implicit_targets`).
 - `POST /api/jobs/import`: importa Nmap XML (defusedxml), L0p4Map JSON o RustScan `-g` a un proyecto; queda marcado como importado y auditado.
 
+## Fase 4.2: IP Intelligence
+- `backend/nexus/intel/ip.py`: clasificación local (pública/privada/…), DNS inverso y 7 fuentes: RDAP (rdap.org), IPinfo (token opcional), Shodan InternetDB, lista de salida de Tor, AbuseIPDB, VirusTotal y OTX (con clave).
+- `api/intel_routes.py`: `POST /api/intel/ip`, `GET /api/intel/ip/history`, `GET /api/intel/ip/{ip}` (sólo caché), `GET /api/intel/sources`. Tabla `intel_cache` (migración `0003`): caché de 24 h por fuente; los errores no se cachean y un fallo al refrescar no borra el dato anterior.
+- Estados honestos por fuente: con datos, sin datos, sin clave, no consultada (IP no pública: nunca sale del equipo) o error. Resumen con la fuente de cada dato y la fecha.
+- Frontend `pages/IpPage.tsx` + `components/WorldMap.tsx` (mapa offline con world-atlas, ISC): ubicación aproximada con aviso, red y propietario, reputación, detalle por fuente e historial.
+- **No verificado contra las APIs reales**: el entorno de desarrollo no tiene salida a esos dominios. Los parsers siguen el formato documentado y se prueban con un transporte simulado.
+
 ## Pruebas
-- Backend: `cd backend && .venv/bin/python -m pytest` → **73 pruebas** (RustScan/L0p4Map/importación y alcance de la puerta de enlace, instalador y servicios, actividad del dashboard, Scope Guard, seguridad, parser Nmap con XML reales, registro de herramientas, API: setup, CSRF, bloqueo, roles, alcance, cifrado de claves y **un escaneo Nmap real contra 127.0.0.1** y **una instalación/desinstalación real de Photon** —requiere red; `NEXUS_TEST_NO_NET=1` la omite).
+- Backend: `cd backend && .venv/bin/python -m pytest` → **78 pruebas** (IP Intelligence con transporte simulado, RustScan/L0p4Map/importación y alcance de la puerta de enlace, instalador y servicios, actividad del dashboard, Scope Guard, seguridad, parser Nmap con XML reales, registro de herramientas, API: setup, CSRF, bloqueo, roles, alcance, cifrado de claves y **un escaneo Nmap real contra 127.0.0.1** y **una instalación/desinstalación real de Photon** —requiere red; `NEXUS_TEST_NO_NET=1` la omite).
 - Frontend: `cd frontend && npm test` (8 pruebas: navegación, insignias, DataTable, gráficos, plan de instalación, comparación de escaneos) y `npx tsc -b`.
 - Instalador probado en Ubuntu 24.04 (contenedor de desarrollo) con `-y`.
 - No probado todavía: `docker compose build` (el entorno de desarrollo no tenía demonio Docker), Kali real.
 
 ## Siguiente paso (Fase 4: integraciones)
 1. OSINT: theHarvester, Sherlock, Photon, SpiderFoot (servicio), Recon-ng, Amass y Subfinder con parsers reales.
-2. IP Intelligence y Threat Intelligence con los proveedores configurados (fuente y fecha visibles; geolocalización aproximada).
+2. Threat Intelligence con los proveedores configurados (reutiliza `intel_cache`).
 3. Web Security: ZAP (API local), Nikto, Nuclei con plantillas no intrusivas por defecto; Shannon según su documentación.
 4. Geo (God's Eye View), DNS, File Forensics (ExifTool, hashes), Utilities.
 

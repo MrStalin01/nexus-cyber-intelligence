@@ -181,3 +181,21 @@ class ManagedInstall(Base):
     installed_by: Mapped[str] = mapped_column(String(64), nullable=False)
     installed_at: Mapped[datetime] = _dt()
     updated_at: Mapped[datetime] = _dt()
+
+
+class IntelCache(Base):
+    """Respuestas de fuentes de inteligencia (IP, dominios, IOC) con su fecha de obtención.
+    Sirve de caché (para no gastar cuota) y de historial: siempre se muestra la fuente y la fecha."""
+
+    __tablename__ = "intel_cache"
+    __table_args__ = (UniqueConstraint("kind", "value", "source", name="uq_intel_kind_value_source"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False, index=True)  # ip|domain|hash|url
+    value: Mapped[str] = mapped_column(String(512), nullable=False, index=True)
+    source: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)  # ok|no_data|error
+    data: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    fetched_at: Mapped[datetime] = _dt()
+    requested_by: Mapped[str] = mapped_column(String(64), nullable=False)

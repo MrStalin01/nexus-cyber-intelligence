@@ -74,3 +74,13 @@ POST /api/jobs
 | PUT | `/api/settings/providers/{id}` | admin | `{api_key, test=true}`; cifra, guarda y prueba |
 | POST | `/api/settings/providers/{id}/test` | analyst | Repite la prueba real |
 | DELETE | `/api/settings/providers/{id}` | admin | Elimina la clave |
+
+
+## IP Intelligence
+
+| Método | Ruta | Rol | Descripción |
+|---|---|---|---|
+| POST | `/api/intel/ip` | analyst | `{ip, refresh?, sources?}`. Clasificación, DNS inverso y fuentes (caché 24 h). IP no pública: no se consulta fuera |
+| GET | `/api/intel/ip/history` | viewer | IP consultadas, con país, organización y puntuación de abuso si existen |
+| GET | `/api/intel/ip/{ip}` | viewer | Sólo datos guardados (no consulta fuentes) |
+| GET | `/api/intel/sources` | viewer | Fuentes y si tienen clave configurada |

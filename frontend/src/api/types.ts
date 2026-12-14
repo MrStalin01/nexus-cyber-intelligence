@@ -84,3 +84,24 @@ export interface NmapResult {
   elapsed_s: number | null; exit: string | null; summary: string | null; hosts_up: number | null; hosts_down: number | null;
   hosts: NmapHost[]; note?: string; warnings?: string[]; imported?: boolean; imported_from?: string;
 }
+
+// IP Intelligence (backend: api/intel_routes.py)
+export interface IntelSourceResult {
+  id: string; name: string; what: string; provider: string | null; key_required: boolean; link: string;
+  status: "ok" | "no_data" | "error" | "not_configured" | "skipped"; data: Record<string, unknown> | null;
+  error: string | null; fetched_at: string | null; cached: boolean;
+}
+export interface IpSignal { source: string; label: string; value: string; level: "ok" | "warn" | "bad"; detail: string }
+export interface IpLookup {
+  ip: string; reverse_dns: string | null; queried_at: string;
+  classification: { ip: string; version: number; kind: string; is_public: boolean; ipv4_mapped?: string };
+  sources: IntelSourceResult[];
+  summary: {
+    geo?: { lat: number; lon: number; city?: string; region?: string; country?: string; source: string; fetched_at: string; accuracy: string };
+    asn?: { asn: string; name?: string; source: string };
+    hostname?: { value: string; source: string };
+    network?: { name?: string; cidr?: string[]; organization?: string; country?: string; abuse_email?: string; source: string };
+    signals: IpSignal[];
+  };
+}
+export interface IpHistoryRow { ip: string; last: string; sources: number; country: string | null; org: string | null; abuse_score: number | null }

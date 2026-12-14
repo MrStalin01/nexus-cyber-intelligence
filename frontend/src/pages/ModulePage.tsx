@@ -11,8 +11,6 @@ import type { NavItem } from "@/components/nav";
 const MODULES: Record<string, { phase: string; features: string[]; tools: string[] }> = {
   osint: { phase: "Fase 4.3", tools: ["sherlock", "theharvester", "amass", "spiderfoot", "recon-ng", "photon", "maltego", "osint-framework", "exiftool"],
     features: ["Búsqueda de nombres de usuario", "Investigación de dominios y correos publicados", "Subdominios, DNS y WHOIS", "Metadatos de archivos", "Grafo de relaciones entre entidades", "Investigaciones guardadas por proyecto"] },
-  ip: { phase: "Fase 4.2", tools: [],
-    features: ["Pública/privada, geolocalización aproximada con radio de precisión", "ASN, ISP, organización, DNS inverso", "Reputación y abuso (AbuseIPDB, VirusTotal)", "Servicios expuestos (Shodan, Censys)", "VPN/proxy/Tor cuando la fuente lo indique", "Fuente y fecha de cada dato; mapa"] },
   websec: { phase: "Fase 4.6", tools: ["zap", "nikto", "nuclei", "shannon"],
     features: ["Cabeceras HTTP y TLS", "Tecnologías y versiones", "Configuraciones inseguras", "Vulnerabilidades conocidas (plantillas no intrusivas por defecto)", "Shannon en modo sólo análisis", "Clasificación por criticidad e informes"] },
   cti: { phase: "Fase 4.5", tools: ["cti360"],
