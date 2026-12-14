@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from nexus.api.settings_routes import get_secret
 from nexus.core.audit import audit
 from nexus.core.auth import CurrentUser, client_ip, get_current_user, require_role
 from nexus.db.models import Job, ManagedInstall, ToolConfig, utcnow
@@ -193,8 +194,12 @@ async def service_control(tool_id: str, verb: str, request: Request, user: Curre
             if not st.installed:
                 raise HTTPException(409, "Instala primero la herramienta.")
             exe = adapter.find_executable(cfg.custom_path if cfg else None)
-            pid = await services.start(adapter, exe)
-            result = {"started": True, "pid": pid}
+            secret_env: dict[str, str] = {}
+            for var, provider in (adapter.manifest.service.secret_env if adapter.manifest.service else {}).items():
+                if (value := await get_secret(request, db, provider)):
+                    secret_env[var] = value
+            pid = await services.start(adapter, exe, secret_env)
+            result = {"started": True, "pid": pid, "keys_from_settings": sorted(secret_env)}
         else:
             stopped = await services.stop(tool_id)
             if not stopped:

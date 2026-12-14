@@ -96,3 +96,4 @@ POST /api/jobs
 | GET | `/api/intel/attack/matrix` | viewer | Tácticas con sus técnicas |
 | GET | `/api/intel/attack/techniques?q=&tactic=` · `/techniques/{id}` | viewer | Búsqueda y ficha de técnica (grupos, software, mitigaciones) |
 | GET | `/api/intel/attack/groups?q=` · `/groups/{id}` | viewer | Grupos y sus técnicas |
+| GET | `/api/intel/geo` | viewer | Capa geográfica con lo ya guardado: IP con coordenadas de IPinfo, veredicto IOC, recuento por país, IOC IP sin geolocalizar, fuente y fechas. No consulta nada |

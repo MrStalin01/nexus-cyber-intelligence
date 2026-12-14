@@ -29,7 +29,8 @@ que falta. Plataforma objetivo prioritaria: **Kali Linux, Debian y Ubuntu**.
 | OSINT: Sherlock, theHarvester (pasivo), Photon (con alcance), SpiderFoot y OSINT Framework como servicios locales | ✅ (Recon-ng, Amass, grafo de relaciones: pendientes) |
 | Threat Intelligence: IOC en abuse.ch (ThreatFox, URLhaus, MalwareBazaar), OTX, VirusTotal, AbuseIPDB, MISP y OpenCTI propios; MITRE ATT&CK local | ✅ |
 | Web Security: Nuclei (sin plantillas intrusivas), Nikto, OWASP ZAP (spider/pasivo; activo con confirmación) y Shannon (análisis; explotación con doble confirmación) | ✅ |
-| Módulos Geo, Forensics, Utilities | ⏳ Fase 4 (la página muestra qué incluirá y el estado de sus herramientas) |
+| Geo Intelligence: God's Eye View como servicio local (con comprobación de Node y claves de Ajustes) y mapa propio de IP investigadas e IOC por país | ✅ |
+| Módulos Forensics, Utilities | ⏳ Fase 4 (la página muestra qué incluirá y el estado de sus herramientas) |
 | Informes PDF/HTML/JSON/CSV | ⏳ Fase 5 |
 
 ## Instalación (Kali / Debian / Ubuntu)

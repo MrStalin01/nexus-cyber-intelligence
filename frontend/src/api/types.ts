@@ -139,3 +139,15 @@ export interface AttackTechnique {
   description: string; modified: string; groups: AttackRef[]; software: AttackRef[]; mitigations: AttackRef[]; subtechniques: AttackRef[];
 }
 export interface AttackGroupRow { id: string; name: string; aliases: string[]; techniques: number; url: string }
+
+// Geo Intelligence (backend: intel/geo.py)
+export type Verdict = ThreatLookup["summary"]["verdict"];
+export interface GeoPoint {
+  ip: string; lat: number; lon: number; city?: string | null; region?: string | null; country?: string | null; org?: string | null;
+  source: string; fetched_at: string; ioc: { verdict: Verdict; malware: string[]; checked_at: string | null } | null;
+}
+export interface GeoCountry { ips: number; iocs: number; malicious: number; suspicious: number }
+export interface GeoLayer {
+  points: GeoPoint[]; countries: Record<string, GeoCountry>; unlocated_iocs: { ip: string; verdict: Verdict; checked_at: string | null }[];
+  source: { id: string; name: string; link: string; oldest: string | null; newest: string | null }; accuracy: string;
+}

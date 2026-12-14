@@ -17,7 +17,7 @@ Este documento permite retomar el proyecto en otra sesión: qué está hecho, c�
 - **Fase 1 — Investigación y arquitectura:** ✅ completada (`FASE1_ARQUITECTURA.md`).
 - **Fase 2 — Infraestructura:** ✅ completada (fusionada en `main`, PR #1).
 - **Fase 3 — Interfaz principal:** ✅ completada (fusionada en `main`, PR #2).
-- **Fase 4 — Integraciones:** ⏳ en curso. 4.1 Network Scanner ✅ · 4.2 IP Intelligence ✅ · 4.4 DNS & Domains ✅ (ambos pendientes de verificar contra servicios reales en Kali); resto pendiente.
+- **Fase 4 — Integraciones:** ⏳ en curso. 4.1 Network Scanner ✅ · 4.2 IP Intelligence ✅ · 4.3 OSINT ✅ · 4.4 DNS & Domains ✅ · 4.5 Threat Intelligence ✅ · 4.6 Web Security ✅ · 4.7 Geo Intelligence ✅ · 4.8 File Forensics y 4.9 Utilities pendientes.
 - **Fases 5 y 6:** no iniciadas.
 
 ## Fase 2: qué hay implementado
@@ -75,6 +75,14 @@ Frontend:
 - **Pendiente del módulo OSINT** (estaba en la descripción original): grafo de relaciones entre entidades e investigaciones guardadas por proyecto. Los metadatos de archivos se harán en File Forensics (4.8).
 - No verificado aquí contra Internet: Sherlock y theHarvester (el entorno no tiene salida a esos sitios); sus parsers se prueban con la salida real documentada en su código.
 
+## Fase 4.7: Geo Intelligence
+- God's Eye View (`adapters/gods_eye_view`): **implementado y probado de verdad**. Se instala como dice su README (git clone + `npm ci`) y se arranca con `npm run dev` en 127.0.0.1:4173 sin modificar nada. NEXUS comprueba la versión de Node que exige su package.json (`>=24.14.0 <25 || >=26 <27`): con Node antiguo el plan de instalación y el arranque se niegan explicando qué falta. Las claves de Ajustes AISStream y Cesium ion se le pasan como variables de entorno (nunca al log); el resto se configuran en su panel «POWER UP». Probado aquí con Node 24.24.0: NEXUS lo arrancó desde la UI y respondió (no admite iframe, se abre en ventana propia).
+- Núcleo: `ServiceSpec.node_engines` y `ServiceSpec.secret_env`; `node_satisfies()` / `node_problem()` en `tools/service.py`.
+- Mapa propio (`intel/geo.py`, `GET /api/intel/geo`): **no consulta nada nuevo**; usa lo guardado por IP Intelligence (IPinfo) y Threat Intelligence. Puntos coloreados por veredicto IOC, capa de países (IP investigadas o IOC con indicios), tablas por IP y por país, y lista de IOC de tipo IP sin geolocalizar con un botón para consultarlos en IPinfo. Aviso permanente de que la geolocalización IP es aproximada; fuente y fechas en el pie.
+- Frontend `pages/GeoPage.tsx` y `WorldMap` con coropleta y tonos. Dependencia nueva: `i18n-iso-countries` (MIT) para nombres de país en español y códigos ISO numéricos.
+- Captura `geo-mapa.png`: hecha con datos de prueba insertados en la caché (el entorno de desarrollo no llega a ipinfo.io); el test `test_geo.py` usa respuestas simuladas.
+- **Pendiente**: hosts de los escaneos de red en el mapa (sólo tendría sentido para IP públicas ya consultadas).
+
 ## Fase 4.6: Web Security
 - Nuclei (`adapters/nuclei`): perfiles configuración/exposición, tecnologías, CVE y «todas las no intrusivas». **Siempre** excluye las etiquetas dos, intrusive, fuzz, brute-force y default-login, los tipos code, headless, javascript y file, y desactiva interactsh (`-ni`). Acción para actualizar plantillas. Probado con Nuclei v3.11.1 (escaneo real por la API y la UI). Sin límite de memoria virtual: el runtime de Go aborta con él (comprobado).
 - Nikto (`adapters/nikto`): perfil seguro (`-Tuning 123be`) o completo sin DoS ni subida de ficheros (`x60`); sin evasión ni mutaciones; `-ask no -nointeractive -nocheck`. Acepta el JSON de Nikto 2.5 y 2.6. Probado con Nikto 2.6.1.
@@ -101,13 +109,13 @@ Frontend:
 - Dependencia nueva: `dnspython`.
 
 ## Pruebas
-- Backend: `cd backend && .venv/bin/python -m pytest` → **109 pruebas** (Web Security con escaneos reales de Nikto y Nuclei, cliente de ZAP y controles de Shannon, Threat Intelligence con transporte simulado y ATT&CK con el bundle real, OSINT: Sherlock/theHarvester/Photon con un rastreo real de Photon y el alcance obligatorio, DNS/TLS real con certificado autofirmado, Subfinder, IP Intelligence con transporte simulado, RustScan/L0p4Map/importación y alcance de la puerta de enlace, instalador y servicios, actividad del dashboard, Scope Guard, seguridad, parser Nmap con XML reales, registro de herramientas, API: setup, CSRF, bloqueo, roles, alcance, cifrado de claves y **un escaneo Nmap real contra 127.0.0.1** y **una instalación/desinstalación real de Photon** —requiere red; `NEXUS_TEST_NO_NET=1` la omite).
+- Backend: `cd backend && .venv/bin/python -m pytest` → **112 pruebas** (Geo: capa propia desde la caché, comprobación de versión de Node y paso de claves a God's Eye View, Web Security con escaneos reales de Nikto y Nuclei, cliente de ZAP y controles de Shannon, Threat Intelligence con transporte simulado y ATT&CK con el bundle real, OSINT: Sherlock/theHarvester/Photon con un rastreo real de Photon y el alcance obligatorio, DNS/TLS real con certificado autofirmado, Subfinder, IP Intelligence con transporte simulado, RustScan/L0p4Map/importación y alcance de la puerta de enlace, instalador y servicios, actividad del dashboard, Scope Guard, seguridad, parser Nmap con XML reales, registro de herramientas, API: setup, CSRF, bloqueo, roles, alcance, cifrado de claves y **un escaneo Nmap real contra 127.0.0.1** y **una instalación/desinstalación real de Photon** —requiere red; `NEXUS_TEST_NO_NET=1` la omite).
 - Frontend: `cd frontend && npm test` (9 pruebas: navegación, insignias, DataTable, gráficos, plan de instalación, comparación de escaneos, limpieza de ANSI) y `npx tsc -b`.
 - Instalador probado en Ubuntu 24.04 (contenedor de desarrollo) con `-y`.
 - No probado todavía: `docker compose build` (el entorno de desarrollo no tenía demonio Docker), Kali real.
 
 ## Siguiente paso (Fase 4: integraciones)
-1. Geo (God's Eye View) (siguiente), File Forensics (ExifTool, hashes), Utilities.
+1. File Forensics (ExifTool, hashes, PE/ELF) (siguiente) y Utilities.
 2. OSINT pendiente: grafo de relaciones, investigaciones guardadas, Recon-ng y Amass.
 3. Threat Intelligence pendiente: repositorio propio de IOC y mapa de amenazas.
 4. Web Security: probar ZAP y Shannon en Kali con sus requisitos reales.
@@ -115,6 +123,6 @@ Frontend:
 ## Problemas conocidos
 - CTI 360 publicado con 17 ficheros dañados (ver Fase 1, anexo A): marcado como «No disponible».
 - L0p4Map CLI no funciona en Windows (no afecta a Linux).
-- God's Eye View no admite iframe: se abrirá en ventana propia.
+- God's Eye View no admite iframe: se abre en ventana propia. Necesita Node 24.14+/26.x, más nuevo que el de los repositorios de Kali/Debian.
 - Instalaciones desde releases de GitHub (`go-release`) aún no automatizadas: en Debian/Ubuntu el plan indica el paso manual.
 - `docker compose build` y una instalación en Kali real siguen sin probarse en el entorno de desarrollo.

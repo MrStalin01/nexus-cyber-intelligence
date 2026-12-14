@@ -1,25 +1,25 @@
 id: gods-eye-view
 name: God's Eye View
-description: Globo 3D con satélites, vuelos, barcos y capas públicas. Servicio independiente en 127.0.0.1:4173.
+description: Globo 3D con satélites, vuelos, barcos, terremotos y capas públicas. Servicio independiente en 127.0.0.1:4173, sin modificar.
 category: geo
-license: MIT (código; los datos tienen licencias propias)
+license: MIT (código; cada fuente de datos tiene su propia licencia, ver DATA_SOURCES.md del proyecto)
 homepage: https://github.com/bilawalsidhu/gods-eye-view
 platforms:
 - linux
 - windows
 integration:
   mode: service
-  status: planned
-  notes: 'No embebible en iframe (X-Frame-Options: DENY); se abre en ventana propia.'
+  status: implemented
+  notes: 'Se instala y arranca como indica su README (npm ci + npm run dev, Node 24.14+ o 26.x) ligado a 127.0.0.1:4173. Funciona sin claves; las que guardes en Ajustes (AISStream, Cesium ion) se le pasan como variables de entorno y el resto se configuran en su propio panel POWER UP. No admite iframe (X-Frame-Options: DENY), así que se abre en una ventana propia.'
 install:
   kali:
   - method: npm-git
     repo: https://github.com/bilawalsidhu/gods-eye-view
-    notes: Node 24.14+ (o 26.x) con npm.
+    notes: Node 24.14+ (o 26.x) con npm. Las versiones de Node de los repositorios de Kali/Debian suelen ser antiguas; usa nodejs.org o nvm.
   debian:
   - method: npm-git
     repo: https://github.com/bilawalsidhu/gods-eye-view
-    notes: Node 24.14+ (o 26.x) con npm.
+    notes: Node 24.14+ (o 26.x) con npm. Las versiones de Node de los repositorios de Kali/Debian suelen ser antiguas; usa nodejs.org o nvm.
   docker:
   - method: docker
     notes: docker compose del propio proyecto (127.0.0.1:4173).
@@ -36,8 +36,10 @@ service:
     HOST: 127.0.0.1
     PORT: '4173'
   needs_node: true
+  node_engines: '>=24.14.0 <25 || >=26 <27'
+  secret_env:
+    AISSTREAM_API_KEY: aisstream
+    CESIUM_ION_TOKEN: cesium_ion
 api_keys:
 - aisstream
 - cesium_ion
-- google_maps
-- opensky

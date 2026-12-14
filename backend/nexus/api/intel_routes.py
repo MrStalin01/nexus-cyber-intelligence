@@ -440,3 +440,19 @@ async def attack_group(gid: str, request: Request, _: CurrentUser = Depends(get_
     if g is None:
         raise HTTPException(404, "Grupo no encontrado.")
     return g
+
+
+# ------------------------------------------------------------ Geo Intelligence
+
+from nexus.intel import geo as geointel  # noqa: E402
+
+
+@router.get("/geo")
+async def geo_layer(_: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+                    limit: int = Query(2000, ge=1, le=10000)) -> dict:
+    """Capa geográfica con lo ya guardado (IP investigadas + IOC de tipo IP). No consulta fuentes externas."""
+    ip_rows = (await db.execute(select(IntelCache).where(IntelCache.kind == "ip", IntelCache.source == geointel.GEO_SOURCE)
+                                .order_by(IntelCache.fetched_at.desc()).limit(limit))).scalars().all()
+    ioc_rows = (await db.execute(select(IntelCache).where(IntelCache.kind == "ioc").order_by(IntelCache.fetched_at.desc())
+                                 .limit(limit * 10))).scalars().all()
+    return geointel.build_geo(list(ip_rows), list(ioc_rows))

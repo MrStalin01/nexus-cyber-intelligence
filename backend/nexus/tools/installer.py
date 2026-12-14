@@ -30,6 +30,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
+from nexus.tools.service import node_problem
 from nexus.tools.base import InstallStep, ToolAdapter, current_platform, linux_distro
 
 Op = Literal["install", "update", "uninstall"]
@@ -179,6 +180,9 @@ def build_plan(adapter: ToolAdapter, op: Op, managed: dict[str, Any] | None, set
             npm = shutil.which("npm")
             if npm is None:
                 return unsupported("Falta npm (sudo apt install npm). God's Eye View necesita Node 24.14+ con npm.", method)
+            engines = m.service.node_engines if m.service else None
+            if engines and (problem := node_problem(engines)):
+                return unsupported(f"{problem} Instala Node desde nodejs.org o con nvm y vuelve a intentarlo.", method)
             steps.append(PlanStep("Instalar dependencias (npm ci)", [npm, "ci", "--no-audit", "--no-fund"], cwd=str(src)))
         return InstallPlan(tid, op, method, True, None, False, steps, location=str(base), notes=notes)
 

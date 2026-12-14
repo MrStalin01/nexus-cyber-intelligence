@@ -9,8 +9,6 @@ import type { NavItem } from "@/components/nav";
 // Módulos cuya interfaz se construye en la Fase 4. No se muestran botones sin función:
 // sólo qué incluirá el módulo y el estado real de las herramientas de las que depende.
 const MODULES: Record<string, { phase: string; features: string[]; tools: string[] }> = {
-  geo: { phase: "Fase 4.7", tools: ["gods-eye-view"],
-    features: ["God's Eye View como servicio gestionado (globo 3D, satélites, vuelos, barcos)", "Mapa propio con IP investigadas, IOC por país y hosts", "Capas geográficas"] },
   forensics: { phase: "Fase 4.8", tools: ["exiftool"],
     features: ["Tipo real por firma (magic bytes)", "MD5, SHA1, SHA256", "Metadatos", "Análisis estático PE/ELF básico e indicadores", "Consulta del hash en VirusTotal (sin subir el archivo)", "Nunca se ejecuta el archivo"] },
   utilities: { phase: "Fase 4.9", tools: [],

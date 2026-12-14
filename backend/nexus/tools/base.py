@@ -90,6 +90,10 @@ class ServiceSpec(BaseModel):
     cwd: Literal["src", "data"] | None = None
     env: dict[str, str] = Field(default_factory=dict)
     needs_node: bool = False
+    # Rango de versiones de Node exigido por la herramienta (copiado de su package.json "engines"), p. ej. ">=24.14.0 <25 || >=26 <27".
+    node_engines: str | None = None
+    # Variables de entorno que se rellenan con claves guardadas (cifradas) en Ajustes: {VARIABLE: id_proveedor}.
+    secret_env: dict[str, str] = Field(default_factory=dict)
 
 
 class ToolManifest(BaseModel):

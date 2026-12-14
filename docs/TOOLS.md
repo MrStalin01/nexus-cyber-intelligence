@@ -79,4 +79,4 @@ En el detalle de la herramienta: **Iniciar / Detener / Abrir / Logs** (rol anali
 - Se lanzan sin shell, en su propio grupo de procesos; al detener NEXUS se detienen todos.
 - Log en `data/services/<id>.log` (la clave de ZAP aparece enmascarada).
 - ZAP usa una clave API aleatoria guardada en `data/zap.key` (permisos 600).
-- God's Eye View envía `X-Frame-Options: DENY`, así que se abre en una ventana aparte, no embebido.
+- God's Eye View envía `X-Frame-Options: DENY`, así que se abre en una ventana aparte, no embebido. Exige Node 24.14+ o 26.x (NEXUS lo comprueba antes de instalar y de arrancar; en Kali instala Node desde nodejs.org o nvm). Las claves de AISStream y Cesium ion guardadas en Ajustes se le pasan como variables de entorno; las demás se ponen en su panel «POWER UP».

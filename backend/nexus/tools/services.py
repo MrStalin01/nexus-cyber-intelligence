@@ -20,6 +20,7 @@ from pathlib import Path
 from nexus.config import Settings
 from nexus.jobs.manager import _tail
 from nexus.tools.base import ToolAdapter
+from nexus.tools.service import node_problem
 
 log = logging.getLogger("nexus.services")
 
@@ -69,6 +70,8 @@ class ServiceManager:
             argv.append(part)
         if not argv[0]:
             raise ServiceError("No se encontró el ejecutable de la herramienta.")
+        if getattr(svc, "needs_node", False) and (problem := node_problem(getattr(svc, "node_engines", None))):
+            raise ServiceError(problem)
         if argv[0] in ("npm", "node"):
             found = shutil.which(argv[0])
             if not found:
@@ -79,7 +82,8 @@ class ServiceManager:
             raise ServiceError(f"No existe {cwd}: instala primero la herramienta.")
         return argv, cwd, dict(svc.env)
 
-    async def start(self, adapter: ToolAdapter, executable: str | None) -> int:
+    async def start(self, adapter: ToolAdapter, executable: str | None, secrets_env: dict[str, str] | None = None) -> int:
+        """secrets_env: claves de Ajustes ya descifradas para las variables de `service.secret_env`. No se escriben en el log."""
         tid = adapter.manifest.id
         if self.is_managed_running(tid):
             raise ServiceError("El servicio ya está en marcha.")
@@ -87,6 +91,8 @@ class ServiceManager:
         self._logs_dir.mkdir(parents=True, exist_ok=True)
         env = {k: v for k, v in os.environ.items() if not k.startswith("NEXUS_")}
         env.update(extra_env)
+        allowed = set(getattr(adapter.manifest.service, "secret_env", None) or {})
+        env.update({k: v for k, v in (secrets_env or {}).items() if k in allowed and v})
         logf = open(self.log_path(tid), "ab")  # noqa: SIM115 - lo hereda el proceso hijo
         logf.write(f"\n===== Inicio: {' '.join(a if 'api.key' not in a else 'api.key=***' for a in argv)}\n".encode())
         logf.flush()
