@@ -9,8 +9,6 @@ import type { NavItem } from "@/components/nav";
 // Módulos cuya interfaz se construye en la Fase 4. No se muestran botones sin función:
 // sólo qué incluirá el módulo y el estado real de las herramientas de las que depende.
 const MODULES: Record<string, { phase: string; features: string[]; tools: string[] }> = {
-  osint: { phase: "Fase 4.3", tools: ["sherlock", "theharvester", "amass", "spiderfoot", "recon-ng", "photon", "maltego", "osint-framework", "exiftool"],
-    features: ["Búsqueda de nombres de usuario", "Investigación de dominios y correos publicados", "Subdominios, DNS y WHOIS", "Metadatos de archivos", "Grafo de relaciones entre entidades", "Investigaciones guardadas por proyecto"] },
   websec: { phase: "Fase 4.6", tools: ["zap", "nikto", "nuclei", "shannon"],
     features: ["Cabeceras HTTP y TLS", "Tecnologías y versiones", "Configuraciones inseguras", "Vulnerabilidades conocidas (plantillas no intrusivas por defecto)", "Shannon en modo sólo análisis", "Clasificación por criticidad e informes"] },
   cti: { phase: "Fase 4.5", tools: ["cti360"],

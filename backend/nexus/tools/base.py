@@ -70,6 +70,8 @@ class InstallStep(BaseModel):
     notes: str | None = None
     requires_root: bool = False
     entrypoint: EntryPoint | None = None
+    # venv-git/venv-pip: versión máxima de Python admitida por las dependencias fijadas de la herramienta (p. ej. "3.12").
+    python_max: str | None = Field(None, pattern=r"^3\.\d{1,2}$")
 
 
 class IntegrationSpec(BaseModel):
@@ -82,7 +84,7 @@ class ServiceSpec(BaseModel):
     health_url: str | None = None
     open_url: str | None = None
     default_port: int | None = None
-    # Orden de arranque. Marcadores admitidos: {exe} ejecutable detectado, {src} checkout gestionado,
+    # Orden de arranque. Marcadores admitidos: {exe} ejecutable detectado, {src} checkout gestionado, {python} intérprete de NEXUS,
     # {zap_key} clave API local de ZAP. Nunca se añade nada procedente del usuario.
     start: list[str] = Field(default_factory=list)
     cwd: Literal["src", "data"] | None = None

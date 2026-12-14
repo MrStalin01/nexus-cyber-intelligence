@@ -64,6 +64,17 @@ Frontend:
 - Frontend `pages/IpPage.tsx` + `components/WorldMap.tsx` (mapa offline con world-atlas, ISC): ubicación aproximada con aviso, red y propietario, reputación, detalle por fuente e historial.
 - **No verificado contra las APIs reales**: el entorno de desarrollo no tiene salida a esos dominios. Los parsers siguen el formato documentado y se prueban con un transporte simulado.
 
+## Fase 4.3: OSINT
+- Sherlock (`adapters/sherlock`): `--csv --folderoutput --print-all --timeout -- usuario` (flags comprobados en 0.16.2). Resultado: perfiles encontrados, recuento por estado y aviso de que un perfil no confirma identidad. Sin alcance (no contacta con un objetivo).
+- theHarvester (`adapters/theharvester`): sólo fuentes públicas gratuitas (crt.sh, CertSpotter, HackerTarget, RapidDNS, OTX, urlscan) y `-f` JSON; nunca `-c`, `-t`, `--screenshot`, `-r`, `-s`. El parser acepta las claves antiguas y nuevas.
+- Photon (`adapters/photon`): **acción activa con alcance obligatorio** (la URL debe estar autorizada en el proyecto). Sin `--dns`, `--wayback`, `--clone` ni `--keys`. Probado con un rastreo real de un sitio local a través de la API y la UI.
+- SpiderFoot: servicio local en 127.0.0.1:5001 (iniciar, detener, abrir su interfaz, logs). Probado arrancándolo desde NEXUS (SpiderFoot 4.0.0). Sus dependencias fijadas (lxml<5) no compilan con Python 3.13+: el instalador admite `python_max` y usa python3.12/3.11 si existen (en Kali se instala con apt).
+- OSINT Framework: su web estática `public/` se sirve sin modificar con `python -m http.server` en 127.0.0.1:4181 (origen propio). Probado.
+- Recon-ng, Maltego y Amass: se detecta si están instalados y se explica cómo usarlos; su integración sigue **pendiente** (Recon-ng por scripts de recursos, Amass 4.x por su nuevo formato; Maltego no tiene API en la edición gratuita).
+- Frontend `pages/OsintPage.tsx`: pestañas Usuario, Dominio y correos, Rastreo web y Herramientas; salida en vivo, resultado por herramienta con fuente y fecha, historial filtrable. La salida de los trabajos ya no muestra códigos de color ANSI.
+- **Pendiente del módulo OSINT** (estaba en la descripción original): grafo de relaciones entre entidades e investigaciones guardadas por proyecto. Los metadatos de archivos se harán en File Forensics (4.8).
+- No verificado aquí contra Internet: Sherlock y theHarvester (el entorno no tiene salida a esos sitios); sus parsers se prueban con la salida real documentada en su código.
+
 ## Fase 4.4: DNS & Domains
 - `backend/nexus/intel/domain.py`: DNS con dnspython (A, AAAA, CNAME, MX, NS, TXT, SOA, CAA, `_dmarc`, DNSKEY), análisis de SPF, DMARC y CAA, RDAP de dominio (rdap.org), crt.sh y certificado TLS (handshake real; si no es de confianza, se muestra igualmente con el motivo).
 - Endpoints `POST /api/intel/domain`, `GET /api/intel/domain/history`, `GET /api/intel/domain/{d}` sobre `intel_cache` (kind=domain). Los dominios internos (.local, .lan…) no se envían a RDAP ni a crt.sh.
@@ -72,16 +83,16 @@ Frontend:
 - Dependencia nueva: `dnspython`.
 
 ## Pruebas
-- Backend: `cd backend && .venv/bin/python -m pytest` → **86 pruebas** (DNS/TLS real con certificado autofirmado, Subfinder, IP Intelligence con transporte simulado, RustScan/L0p4Map/importación y alcance de la puerta de enlace, instalador y servicios, actividad del dashboard, Scope Guard, seguridad, parser Nmap con XML reales, registro de herramientas, API: setup, CSRF, bloqueo, roles, alcance, cifrado de claves y **un escaneo Nmap real contra 127.0.0.1** y **una instalación/desinstalación real de Photon** —requiere red; `NEXUS_TEST_NO_NET=1` la omite).
-- Frontend: `cd frontend && npm test` (8 pruebas: navegación, insignias, DataTable, gráficos, plan de instalación, comparación de escaneos) y `npx tsc -b`.
+- Backend: `cd backend && .venv/bin/python -m pytest` → **93 pruebas** (OSINT: Sherlock/theHarvester/Photon con un rastreo real de Photon y el alcance obligatorio, DNS/TLS real con certificado autofirmado, Subfinder, IP Intelligence con transporte simulado, RustScan/L0p4Map/importación y alcance de la puerta de enlace, instalador y servicios, actividad del dashboard, Scope Guard, seguridad, parser Nmap con XML reales, registro de herramientas, API: setup, CSRF, bloqueo, roles, alcance, cifrado de claves y **un escaneo Nmap real contra 127.0.0.1** y **una instalación/desinstalación real de Photon** —requiere red; `NEXUS_TEST_NO_NET=1` la omite).
+- Frontend: `cd frontend && npm test` (9 pruebas: navegación, insignias, DataTable, gráficos, plan de instalación, comparación de escaneos, limpieza de ANSI) y `npx tsc -b`.
 - Instalador probado en Ubuntu 24.04 (contenedor de desarrollo) con `-y`.
 - No probado todavía: `docker compose build` (el entorno de desarrollo no tenía demonio Docker), Kali real.
 
 ## Siguiente paso (Fase 4: integraciones)
-1. OSINT (siguiente): theHarvester, Sherlock, Photon, SpiderFoot (servicio), Recon-ng, Amass y Subfinder con parsers reales.
-2. Threat Intelligence con los proveedores configurados (reutiliza `intel_cache`).
-3. Web Security: ZAP (API local), Nikto, Nuclei con plantillas no intrusivas por defecto; Shannon según su documentación.
-4. Geo (God's Eye View), DNS, File Forensics (ExifTool, hashes), Utilities.
+1. Threat Intelligence (siguiente) con los proveedores configurados (reutiliza `intel_cache`).
+2. Web Security: ZAP (API local), Nikto, Nuclei con plantillas no intrusivas por defecto; Shannon según su documentación.
+3. Geo (God's Eye View), File Forensics (ExifTool, hashes), Utilities.
+4. OSINT pendiente: grafo de relaciones, investigaciones guardadas, Recon-ng y Amass.
 
 ## Problemas conocidos
 - CTI 360 publicado con 17 ficheros dañados (ver Fase 1, anexo A): marcado como «No disponible».

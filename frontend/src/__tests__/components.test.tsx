@@ -45,3 +45,10 @@ describe("plan de instalación", () => {
     expect(screen.getByText("Confirmar y ejecutar")).toBeTruthy();
   });
 });
+
+describe("stripAnsi", () => {
+  it("quita colores ANSI de la salida de herramientas", async () => {
+    const { stripAnsi } = await import("@/components/JobViewer");
+    expect(stripAnsi("\x1b[92m[+]\x1b[0m Internal: 3")).toBe("[+] Internal: 3");
+  });
+});

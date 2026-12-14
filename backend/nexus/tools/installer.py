@@ -129,6 +129,13 @@ def build_plan(adapter: ToolAdapter, op: Op, managed: dict[str, Any] | None, set
 
     notes = [step.notes] if step.notes else []
     method = step.method
+    if step.python_max and method in ("venv-git", "venv-pip"):
+        py = pick_python(step.python_max)
+        if py is None:
+            return unsupported(f"Sus dependencias necesitan Python ≤ {step.python_max} y no se encontró ninguno "
+                               f"(p. ej. sudo apt install python{step.python_max}-venv).", method)
+        if py != sys.executable:
+            notes.append(f"Se usa {py} porque sus dependencias fijadas no admiten versiones de Python más nuevas.")
 
     if method == "apt":
         pkgs = step.packages
@@ -207,6 +214,19 @@ def build_plan(adapter: ToolAdapter, op: Op, managed: dict[str, Any] | None, set
 
 
 # --------------------------------------------------------------------- pasos internos
+
+
+def pick_python(maximum: str) -> str | None:
+    """El intérprete python3.X más reciente del PATH que no supere `maximum` (y no anterior a 3.9)."""
+    top = int(maximum.split(".")[1])
+    cur = sys.version_info
+    if cur.major == 3 and cur.minor <= top:
+        return sys.executable
+    for minor in range(top, 8, -1):
+        found = shutil.which(f"python3.{minor}")
+        if found:
+            return found
+    return None
 
 
 def write_launcher(bindir: str, name: str, venv: str, src: str, script: str | None, console: str | None,

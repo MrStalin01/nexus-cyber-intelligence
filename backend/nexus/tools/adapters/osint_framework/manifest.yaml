@@ -1,6 +1,6 @@
 id: osint-framework
 name: OSINT Framework
-description: Árbol de recursos OSINT navegable dentro de NEXUS (sólo enlaces, sin ejecución).
+description: Árbol de recursos OSINT (sólo enlaces). Se sirve en local, en su propio puerto, tal cual se publica.
 category: osint
 license: MIT
 homepage: https://github.com/lockfale/OSINT-Framework
@@ -8,14 +8,28 @@ platforms:
 - linux
 - windows
 integration:
-  mode: data
-  status: planned
+  mode: service
+  status: implemented
+  notes: Su web estática (public/) se sirve con el servidor HTTP de Python en 127.0.0.1:4181, en un origen distinto de NEXUS.
 install:
   kali:
   - method: git
     repo: https://github.com/lockfale/OSINT-Framework
-    notes: Sólo se usa su arf.json.
+    notes: Clon superficial del repositorio; se sirve su carpeta public/.
   debian:
   - method: git
     repo: https://github.com/lockfale/OSINT-Framework
-    notes: Sólo se usa su arf.json.
+    notes: Clon superficial del repositorio; se sirve su carpeta public/.
+service:
+  health_url: http://127.0.0.1:4181/
+  open_url: http://127.0.0.1:4181/
+  default_port: 4181
+  start:
+  - '{python}'
+  - -m
+  - http.server
+  - '4181'
+  - --bind
+  - 127.0.0.1
+  - --directory
+  - '{src}/public'

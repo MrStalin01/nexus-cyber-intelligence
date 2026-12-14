@@ -8,7 +8,8 @@ platforms:
 - linux
 integration:
   mode: service
-  status: planned
+  status: implemented
+  notes: Se arranca su servidor web en 127.0.0.1:5001 y se abre su propia interfaz (escaneos, módulos y claves se gestionan allí).
 executables:
 - spiderfoot
 install:
@@ -20,6 +21,8 @@ install:
   debian:
   - method: venv-git
     repo: https://github.com/smicallef/spiderfoot
+    python_max: '3.12'
+    notes: Sus dependencias fijadas (lxml<5) no compilan con Python 3.13+; se usa python3.12 o 3.11 si está instalado.
     entrypoint:
       script: sf.py
   docker:

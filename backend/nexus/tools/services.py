@@ -13,6 +13,7 @@ import logging
 import os
 import secrets
 import shutil
+import sys
 import signal
 from pathlib import Path
 
@@ -58,7 +59,7 @@ class ServiceManager:
         if not svc or not svc.start:
             raise ServiceError("Esta herramienta no declara cómo arrancarse como servicio.")
         src = adapter.managed_dir / "src"
-        subs = {"{exe}": executable or "", "{src}": str(src)}
+        subs = {"{exe}": executable or "", "{src}": str(src), "{python}": sys.executable}
         argv: list[str] = []
         for part in svc.start:
             if "{zap_key}" in part:

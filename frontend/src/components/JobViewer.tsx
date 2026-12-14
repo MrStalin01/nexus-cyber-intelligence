@@ -7,6 +7,10 @@ import { ErrorBox, JobStatus, Meter } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 
 const TERMINAL = new Set(["done", "error", "cancelled", "interrupted"]);
+// Algunas herramientas (Photon, Sherlock…) colorean su salida aunque no sea un terminal: se quitan las secuencias ANSI.
+// eslint-disable-next-line no-control-regex
+const ANSI = /\x1b\[[0-9;?]*[ -\/]*[@-~]/g;
+export const stripAnsi = (s: string) => s.replace(ANSI, "");
 
 /** Muestra un trabajo con progreso y salida en vivo (WebSocket), y permite cancelarlo. */
 export default function JobViewer({ jobId, onFinished }: { jobId: string; onFinished?: (job: Job) => void }) {
@@ -60,7 +64,7 @@ export default function JobViewer({ jobId, onFinished }: { jobId: string; onFini
       </div>
       <Meter value={pct} tone={j?.status === "error" ? "bad" : j?.status === "done" ? "ok" : "accent"} />
       <pre ref={logRef} className="max-h-80 min-h-32 overflow-auto rounded-md border border-line bg-bg p-3 font-mono text-[11px] leading-relaxed text-muted">
-        {lines.length ? lines.join("\n") : "Esperando salida…"}
+        {lines.length ? stripAnsi(lines.join("\n")) : "Esperando salida…"}
       </pre>
       {j?.error && <ErrorBox error={j.error.split("\n")[0]} />}
     </div>
