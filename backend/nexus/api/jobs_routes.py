@@ -67,7 +67,8 @@ async def create_job(body: JobIn, request: Request, user: CurrentUser = Depends(
     if cfg is not None and not cfg.enabled:
         await deny("La herramienta está desactivada en el Tool Manager.", 409)
     status = await adapter.status(cfg.custom_path if cfg else None)
-    if status.state != "available" or not status.path:
+    # Herramientas de servicio (ZAP): basta con que el servicio responda; sus trabajos hablan con él por API.
+    if status.state not in ("available", "running") or (status.state == "available" and not status.path):
         await deny(f"{adapter.manifest.name} no está disponible: {status.message or status.state}.", 409)
 
     project = None
@@ -83,6 +84,9 @@ async def create_job(body: JobIn, request: Request, user: CurrentUser = Depends(
         decision = check_scope(str(target), project.targets)
         if not decision.allowed:
             await deny(f"Objetivo no autorizado: {decision.reason}")
+        why = adapter.authorize(action, params, decision)
+        if why:
+            await deny(why)
         # Hosts que la herramienta contacta por su cuenta además del objetivo (p. ej. la puerta de enlace en L0p4Map).
         for extra, why in adapter.implicit_targets(action, params):
             d2 = check_scope(extra, project.targets)
@@ -98,7 +102,7 @@ async def create_job(body: JobIn, request: Request, user: CurrentUser = Depends(
               created_by=user.username, tool_version=status.version, privileged=status.privileged)
     db.add(job)
     await db.flush()
-    ctx = JobContext(job_id=job.id, job_dir=app.state.settings.jobs_dir / job.id, executable=status.path,
+    ctx = JobContext(job_id=job.id, job_dir=app.state.settings.jobs_dir / job.id, executable=status.path or "",
                      settings=app.state.settings, privileged=status.privileged)
     try:
         job.command = adapter.build_command(action, params, ctx)

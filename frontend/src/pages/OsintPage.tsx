@@ -6,6 +6,7 @@ import { api } from "@/api/client";
 import type { Job, Project, Tool } from "@/api/types";
 import { DataTable, type Column, type Filter } from "@/components/DataTable";
 import JobViewer from "@/components/JobViewer";
+import ProjectUrl from "@/components/ProjectUrl";
 import ServiceSection from "@/components/ServiceSection";
 import { Card, Empty, ErrorBox, IntegrationBadge, JobStatus, PageHeader, Spinner, StateBadge, Stat } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -196,33 +197,13 @@ function PhotonForm({ projects, canRun, onStarted }: { projects: Project[]; canR
   const [threads, setThreads] = useState(2);
   const [delay, setDelay] = useState(1);
   const start = useStart(onStarted);
-  const project = usable.find((p) => p.id === projectId);
   if (usable.length === 0) {
     return <Empty>El rastreo web es una acción activa. Crea un proyecto y autoriza el dominio o IP del sitio en <Link className="text-accent hover:underline" to="/reports">Reports → Proyectos</Link>.</Empty>;
   }
   return (
     <Card title="Rastrear un sitio web autorizado">
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); start.mutate({ tool_id: "photon", action_id: "crawl", project_id: projectId, params: { url: url.trim(), level, threads, delay } }); }}>
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="block">
-            <span className="mb-1 block text-xs text-muted">Proyecto</span>
-            <select className="input" value={projectId} onChange={(e) => { setProjectId(Number(e.target.value)); setUrl(""); }}>
-              {usable.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.targets.length} objetivos)</option>)}
-            </select>
-          </label>
-          <div>
-            <label className="block">
-              <span className="mb-1 block text-xs text-muted">URL inicial (su host debe estar en el alcance)</span>
-              <input className="input font-mono" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://app.ejemplo.com/" required />
-            </label>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {project?.targets.filter((t) => t.kind !== "cidr").map((t) => (
-                <button type="button" key={t.id} onClick={() => setUrl(t.value.startsWith("http") ? t.value : `https://${t.value}/`)}
-                  className="rounded border border-line px-2 py-0.5 font-mono text-[11px] text-muted hover:text-text">{t.value}</button>
-              ))}
-            </div>
-          </div>
-        </div>
+        <ProjectUrl projects={usable} projectId={projectId} setProjectId={setProjectId} url={url} setUrl={setUrl} />
         <div className="flex flex-wrap items-end gap-3">
           <label className="w-32"><span className="mb-1 block text-xs text-muted">Profundidad</span>
             <input className="input" type="number" min={1} max={3} value={level} onChange={(e) => setLevel(Number(e.target.value))} /></label>

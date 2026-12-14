@@ -9,8 +9,8 @@ platforms:
 - linux
 integration:
   mode: cli
-  status: planned
-  notes: Ejecutado sin modificar vía `npx @keygraph/shannon`; necesita Docker y una clave LLM.
+  status: implemented
+  notes: Ejecutado sin modificar vía `npx @keygraph/shannon start`; necesita Docker y un proveedor de IA (`npx @keygraph/shannon setup`). Análisis sin explotación por defecto; explotación con doble confirmación y nunca contra producción.
 executables:
 - npx
 install:

@@ -51,7 +51,7 @@ guiones, comodines, listas, espacios y metacaracteres.
 ## Trabajos
 | Método | Ruta | Rol | Descripción |
 |---|---|---|---|
-| POST | `/api/jobs` | analyst | `{tool_id, action_id, params, project_id}`. Comprueba disponibilidad, parámetros, alcance y privilegios. OSINT: `sherlock/username {username, timeout}`, `theharvester/passive {domain, sources, limit}` (sin proyecto), `photon/crawl {url, level, threads, delay, timeout}` (proyecto y alcance obligatorios) |
+| POST | `/api/jobs` | analyst | `{tool_id, action_id, params, project_id}`. Comprueba disponibilidad, parámetros, alcance y privilegios. OSINT: `sherlock/username {username, timeout}`, `theharvester/passive {domain, sources, limit}` (sin proyecto), `photon/crawl {url, level, threads, delay, timeout}` (proyecto y alcance obligatorios). Web: `nuclei/scan {url, profile, severity, rate_limit}`, `nuclei/update_templates`, `nikto/scan {url, profile, maxtime_min, pause_s}`, `zap/spider` y `zap/active {url, max_minutes, max_depth, confirm_active}` (ZAP en marcha), `shannon/analysis` y `shannon/exploit {url, repo, description, confirm_authorization, confirm_text}` |
 | POST | `/api/jobs/import` | analyst | `{tool_id: nmap\|l0p4map\|rustscan, project_id, filename, content}`: importa la salida de una ejecución externa (sin tráfico) |
 | GET | `/api/jobs?status=&tool_id=&project_id=` | viewer | Historial |
 | GET | `/api/jobs/{id}` | viewer | Detalle con `command` exacto, `result` y `error` |

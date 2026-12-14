@@ -146,6 +146,9 @@ class ActionSpec:
     timeout_s: int = 3600
     requires_privileges: bool = False
     extra: dict[str, Any] = field(default_factory=dict)
+    # Límite de memoria virtual (RLIMIT_AS) del proceso. Node.js y la JVM reservan mucho espacio de direcciones y no
+    # arrancan con él: esas acciones lo desactivan (siguen teniendo tiempo máximo y cancelación).
+    memory_limit: bool = True
 
 
 class ToolStatus(BaseModel):
@@ -231,6 +234,16 @@ class ToolAdapter:
         raise NotImplementedError(f"{self.manifest.id}: acción {action.id} no implementada")
 
     def parse_progress(self, line: str) -> int | None:
+        return None
+
+    def authorize(self, action: "ActionSpec", params: BaseModel, decision: Any) -> str | None:
+        """Comprobación adicional tras el Scope Guard (p. ej. negar pruebas intrusivas contra objetivos de producción).
+        Devuelve el motivo de denegación o None."""
+        return None
+
+    def cleanup_command(self, action: "ActionSpec", params: BaseModel, ctx: "JobContext") -> list[str] | None:
+        """Orden que se ejecuta si el trabajo se cancela o agota el tiempo (p. ej. detener contenedores que la
+        herramienta lanzó por su cuenta). None si no hace falta."""
         return None
 
     def implicit_targets(self, action: ActionSpec, params: BaseModel) -> list[tuple[str, str]]:

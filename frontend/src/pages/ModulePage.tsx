@@ -9,8 +9,6 @@ import type { NavItem } from "@/components/nav";
 // Módulos cuya interfaz se construye en la Fase 4. No se muestran botones sin función:
 // sólo qué incluirá el módulo y el estado real de las herramientas de las que depende.
 const MODULES: Record<string, { phase: string; features: string[]; tools: string[] }> = {
-  websec: { phase: "Fase 4.6", tools: ["zap", "nikto", "nuclei", "shannon"],
-    features: ["Cabeceras HTTP y TLS", "Tecnologías y versiones", "Configuraciones inseguras", "Vulnerabilidades conocidas (plantillas no intrusivas por defecto)", "Shannon en modo sólo análisis", "Clasificación por criticidad e informes"] },
   geo: { phase: "Fase 4.7", tools: ["gods-eye-view"],
     features: ["God's Eye View como servicio gestionado (globo 3D, satélites, vuelos, barcos)", "Mapa propio con IP investigadas, IOC por país y hosts", "Capas geográficas"] },
   forensics: { phase: "Fase 4.8", tools: ["exiftool"],

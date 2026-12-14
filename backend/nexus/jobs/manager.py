@@ -159,7 +159,10 @@ class JobManager:
             params_obj = action.params_model.model_validate(params)
             ctx = JobContext(job_id=job_id, job_dir=job_dir, executable=command[0], settings=self.settings,
                              privileged=privileged)
-            exit_code, timed_out, truncated = await self._exec(job_id, command, job_dir, adapter, action.timeout_s)
+            exit_code, timed_out, truncated = await self._exec(job_id, command, job_dir, adapter, action.timeout_s,
+                                                               memory_limit=action.memory_limit)
+            if job_id in self._cancelled or timed_out:
+                await self._cleanup(job_id, adapter, action, params_obj, ctx, job_dir)
 
             if job_id in self._cancelled:
                 await self._finish(job_id, "cancelled", exit_code=exit_code, error="Cancelado por el usuario.")
@@ -179,6 +182,18 @@ class JobManager:
             status = "done" if exit_code == 0 else "error"
             err = None if exit_code == 0 else f"La herramienta terminó con código {exit_code}.\n{_tail(job_dir / 'output.log')}"
             await self._finish(job_id, status, exit_code=exit_code, result=result, error=err)
+
+    async def _cleanup(self, job_id: str, adapter, action, params_obj, ctx, job_dir) -> None:
+        try:
+            argv = adapter.cleanup_command(action, params_obj, ctx)
+        except Exception:  # noqa: BLE001
+            log.exception("cleanup_command falló para %s", job_id)
+            return
+        if not argv:
+            return
+        with open(job_dir / "output.log", "ab") as fh:
+            fh.write(f"\n[NEXUS] Limpieza tras cancelar: {' '.join(argv)}\n".encode())
+        await self._exec(f"cleanup:{job_id}", argv, job_dir, adapter, 120, memory_limit=action.memory_limit)
 
     async def _exec(self, job_id: str, argv: list[str], job_dir, adapter, timeout_s: int, *,
                     cwd: str | None = None, memory_limit: bool = True) -> tuple[int, bool, bool]:

@@ -9,7 +9,8 @@ platforms:
 - windows
 integration:
   mode: cli
-  status: planned
+  status: implemented
+  notes: 'Acción activa: sólo URLs autorizadas. Siempre sin plantillas intrusivas, DoS, fuerza bruta, credenciales por defecto, code, headless ni OAST.'
 executables:
 - nuclei
 version:

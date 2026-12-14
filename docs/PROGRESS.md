@@ -75,6 +75,14 @@ Frontend:
 - **Pendiente del módulo OSINT** (estaba en la descripción original): grafo de relaciones entre entidades e investigaciones guardadas por proyecto. Los metadatos de archivos se harán en File Forensics (4.8).
 - No verificado aquí contra Internet: Sherlock y theHarvester (el entorno no tiene salida a esos sitios); sus parsers se prueban con la salida real documentada en su código.
 
+## Fase 4.6: Web Security
+- Nuclei (`adapters/nuclei`): perfiles configuración/exposición, tecnologías, CVE y «todas las no intrusivas». **Siempre** excluye las etiquetas dos, intrusive, fuzz, brute-force y default-login, los tipos code, headless, javascript y file, y desactiva interactsh (`-ni`). Acción para actualizar plantillas. Probado con Nuclei v3.11.1 (escaneo real por la API y la UI). Sin límite de memoria virtual: el runtime de Go aborta con él (comprobado).
+- Nikto (`adapters/nikto`): perfil seguro (`-Tuning 123be`) o completo sin DoS ni subida de ficheros (`x60`); sin evasión ni mutaciones; `-ask no -nointeractive -nocheck`. Acepta el JSON de Nikto 2.5 y 2.6. Probado con Nikto 2.6.1.
+- OWASP ZAP (`adapters/zap` + `tools/zap_runner.py`): el daemon local (127.0.0.1:8090, clave en data/zap.key) se maneja por su API desde un trabajo. Spider + pasivo por defecto; el escaneo activo exige confirmación expresa y se niega contra objetivos marcados como producción. **No probado contra un ZAP real** (el entorno no permite descargarlo); el cliente se prueba con un servidor ZAP simulado.
+- Shannon (`adapters/shannon`): se ejecuta sin modificar (`npx @keygraph/shannon@latest start -u -r -c -w -o -f`). Modo análisis con `exploit: "false"` por defecto; modo con explotación con doble confirmación (casilla + escribir «EXPLOTAR host»). Nunca contra producción. Al cancelar, `shannon stop <workspace> --yes`. Comprueba Node, Docker y la configuración del proveedor de IA (`npx @keygraph/shannon setup`). **No probado de extremo a extremo** (sin Docker ni clave de IA en el entorno).
+- Núcleo: `ToolAdapter.authorize()` (comprobación extra tras el Scope Guard), `cleanup_command()` (tras cancelar o agotar el tiempo) y `ActionSpec.memory_limit`.
+- Frontend `pages/WebSecPage.tsx`: pestañas Nuclei, Nikto, ZAP (con control del servicio) y Shannon (requisitos, formulario con confirmaciones), resultados por gravedad, alertas de ZAP agrupadas, informe de Shannon e historial.
+
 ## Fase 4.5: Threat Intelligence
 - `backend/nexus/intel/threat.py`: búsqueda de indicadores (IP, dominio, URL, MD5/SHA-1/SHA-256) con detección automática del tipo. Fuentes: abuse.ch ThreatFox, URLhaus y MalwareBazaar (Auth-Key gratuita), AlienVault OTX, VirusTotal, AbuseIPDB, y **MISP y OpenCTI propios** (URL + clave en Settings; opción de no verificar TLS para certificados autofirmados).
 - Mismas reglas que IP Intelligence: caché de 24 h en `intel_cache` (kind=`ioc`), errores no cacheados, estado honesto por fuente. Las IP privadas y los dominios internos sólo se consultan en MISP/OpenCTI.
@@ -93,16 +101,16 @@ Frontend:
 - Dependencia nueva: `dnspython`.
 
 ## Pruebas
-- Backend: `cd backend && .venv/bin/python -m pytest` → **101 pruebas** (Threat Intelligence con transporte simulado y ATT&CK con el bundle real, OSINT: Sherlock/theHarvester/Photon con un rastreo real de Photon y el alcance obligatorio, DNS/TLS real con certificado autofirmado, Subfinder, IP Intelligence con transporte simulado, RustScan/L0p4Map/importación y alcance de la puerta de enlace, instalador y servicios, actividad del dashboard, Scope Guard, seguridad, parser Nmap con XML reales, registro de herramientas, API: setup, CSRF, bloqueo, roles, alcance, cifrado de claves y **un escaneo Nmap real contra 127.0.0.1** y **una instalación/desinstalación real de Photon** —requiere red; `NEXUS_TEST_NO_NET=1` la omite).
+- Backend: `cd backend && .venv/bin/python -m pytest` → **109 pruebas** (Web Security con escaneos reales de Nikto y Nuclei, cliente de ZAP y controles de Shannon, Threat Intelligence con transporte simulado y ATT&CK con el bundle real, OSINT: Sherlock/theHarvester/Photon con un rastreo real de Photon y el alcance obligatorio, DNS/TLS real con certificado autofirmado, Subfinder, IP Intelligence con transporte simulado, RustScan/L0p4Map/importación y alcance de la puerta de enlace, instalador y servicios, actividad del dashboard, Scope Guard, seguridad, parser Nmap con XML reales, registro de herramientas, API: setup, CSRF, bloqueo, roles, alcance, cifrado de claves y **un escaneo Nmap real contra 127.0.0.1** y **una instalación/desinstalación real de Photon** —requiere red; `NEXUS_TEST_NO_NET=1` la omite).
 - Frontend: `cd frontend && npm test` (9 pruebas: navegación, insignias, DataTable, gráficos, plan de instalación, comparación de escaneos, limpieza de ANSI) y `npx tsc -b`.
 - Instalador probado en Ubuntu 24.04 (contenedor de desarrollo) con `-y`.
 - No probado todavía: `docker compose build` (el entorno de desarrollo no tenía demonio Docker), Kali real.
 
 ## Siguiente paso (Fase 4: integraciones)
-1. Web Security (siguiente): ZAP (API local), Nikto, Nuclei con plantillas no intrusivas por defecto; Shannon según su documentación.
-2. Geo (God's Eye View), File Forensics (ExifTool, hashes), Utilities.
-3. OSINT pendiente: grafo de relaciones, investigaciones guardadas, Recon-ng y Amass.
-4. Threat Intelligence pendiente: repositorio propio de IOC y mapa de amenazas.
+1. Geo (God's Eye View) (siguiente), File Forensics (ExifTool, hashes), Utilities.
+2. OSINT pendiente: grafo de relaciones, investigaciones guardadas, Recon-ng y Amass.
+3. Threat Intelligence pendiente: repositorio propio de IOC y mapa de amenazas.
+4. Web Security: probar ZAP y Shannon en Kali con sus requisitos reales.
 
 ## Problemas conocidos
 - CTI 360 publicado con 17 ficheros dañados (ver Fase 1, anexo A): marcado como «No disponible».
