@@ -67,3 +67,19 @@ export interface Activity {
   by_tool: { tool_id: string; count: number }[];
   events: { ts: string; username: string | null; action: string; target: string | null; outcome: string }[];
 }
+
+// Resultado parseado de Nmap (backend: tools/adapters/nmap/adapter.py · parse_nmap_xml)
+export interface NmapPort {
+  protocol: string; port: number; state: string | null; reason: string | null;
+  service?: { name?: string; product?: string; version?: string; extrainfo?: string; ostype?: string; method?: string; conf?: string; cpe?: string[] };
+}
+export interface NmapHost {
+  state: string | null; reason: string | null; ip?: string; mac?: string; vendor?: string | null; distance?: number;
+  addresses: { addr: string; type: string; vendor?: string }[]; hostnames: { name: string; type: string }[];
+  ports: NmapPort[]; os: { name: string; accuracy: number }[];
+}
+export interface NmapResult {
+  scanner: "nmap"; version: string | null; args: string | null; start: number | null; finished: number | null;
+  elapsed_s: number | null; exit: string | null; summary: string | null; hosts_up: number | null; hosts_down: number | null;
+  hosts: NmapHost[];
+}

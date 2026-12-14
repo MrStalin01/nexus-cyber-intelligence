@@ -1,6 +1,6 @@
 # NEXUS — Documento de progreso
 
-Última actualización: 14-12-2026 · Rama de trabajo: `fase-3-interfaz`
+Última actualización: 14-12-2026 · Rama de trabajo: `fase-4-integraciones`
 
 Este documento permite retomar el proyecto en otra sesión: qué está hecho, cómo comprobarlo y qué sigue.
 
@@ -16,8 +16,8 @@ Este documento permite retomar el proyecto en otra sesión: qué está hecho, c�
 ## Estado por fase
 - **Fase 1 — Investigación y arquitectura:** ✅ completada (`FASE1_ARQUITECTURA.md`).
 - **Fase 2 — Infraestructura:** ✅ completada (fusionada en `main`, PR #1).
-- **Fase 3 — Interfaz principal:** ✅ completada en `fase-3-interfaz` (ver abajo).
-- **Fase 4 — Integraciones:** ⏳ Nmap integrado en backend (sin UI). Resto pendiente.
+- **Fase 3 — Interfaz principal:** ✅ completada (fusionada en `main`, PR #2).
+- **Fase 4 — Integraciones:** ⏳ en curso. 4.1 Network Scanner (Nmap) ✅; L0p4Map y RustScan pendientes; resto de módulos pendiente.
 - **Fases 5 y 6:** no iniciadas.
 
 ## Fase 2: qué hay implementado
@@ -49,14 +49,19 @@ Frontend:
 - Tool Manager: plan → confirmación → trabajo en vivo; control de servicios con logs.
 - Dashboard: trabajos por día (7/14/30/90 días), trabajos por herramienta, historial filtrable con detalle de cada trabajo, actividad reciente de auditoría (admin).
 
+## Fase 4.1: Network Scanner
+- `frontend/src/pages/NetworkPage.tsx`: estado real de Nmap (versión, privilegios), formulario (proyecto, objetivo con sugerencias del alcance, 4 perfiles, puertos, velocidad, máx. paquetes/s, -Pn), ejecución en vivo, resultados (resumen, topología lógica, hosts, puertos con filtros), comparación entre escaneos del mismo objetivo e historial.
+- `components/Topology.tsx` (vista lógica radial), `lib/nmap.ts` (`diffScans`), tipos `NmapResult`.
+- Perfiles que requieren privilegios se desactivan si Nmap no los tiene (con el comando `setcap` sugerido). El backend vuelve a validar todo.
+
 ## Pruebas
 - Backend: `cd backend && .venv/bin/python -m pytest` → **66 pruebas** (instalador y servicios, actividad del dashboard, Scope Guard, seguridad, parser Nmap con XML reales, registro de herramientas, API: setup, CSRF, bloqueo, roles, alcance, cifrado de claves y **un escaneo Nmap real contra 127.0.0.1** y **una instalación/desinstalación real de Photon** —requiere red; `NEXUS_TEST_NO_NET=1` la omite).
-- Frontend: `cd frontend && npm test` (6 pruebas: navegación, insignias, DataTable, gráficos, plan de instalación) y `npx tsc -b`.
+- Frontend: `cd frontend && npm test` (8 pruebas: navegación, insignias, DataTable, gráficos, plan de instalación, comparación de escaneos) y `npx tsc -b`.
 - Instalador probado en Ubuntu 24.04 (contenedor de desarrollo) con `-y`.
 - No probado todavía: `docker compose build` (el entorno de desarrollo no tenía demonio Docker), Kali real.
 
 ## Siguiente paso (Fase 4: integraciones)
-1. Network Scanner: formulario con los perfiles de Nmap, selección de proyecto/objetivo, resultados en tabla y mapa de red; L0p4Map y RustScan.
+1. Network Scanner: adaptadores de RustScan y L0p4Map (Nmap ya integrado).
 2. OSINT: theHarvester, Sherlock, Photon, SpiderFoot (servicio), Recon-ng, Amass y Subfinder con parsers reales.
 3. IP Intelligence y Threat Intelligence con los proveedores configurados (fuente y fecha visibles; geolocalización aproximada).
 4. Web Security: ZAP (API local), Nikto, Nuclei con plantillas no intrusivas por defecto; Shannon según su documentación.
