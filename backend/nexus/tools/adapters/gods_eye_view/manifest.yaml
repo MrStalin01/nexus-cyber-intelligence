@@ -12,10 +12,14 @@ integration:
   status: planned
   notes: 'No embebible en iframe (X-Frame-Options: DENY); se abre en ventana propia.'
 install:
+  kali:
+  - method: npm-git
+    repo: https://github.com/bilawalsidhu/gods-eye-view
+    notes: Node 24.14+ (o 26.x) con npm.
   debian:
   - method: npm-git
     repo: https://github.com/bilawalsidhu/gods-eye-view
-    notes: Node 24.14+ (o 26.x).
+    notes: Node 24.14+ (o 26.x) con npm.
   docker:
   - method: docker
     notes: docker compose del propio proyecto (127.0.0.1:4173).
@@ -23,6 +27,15 @@ service:
   health_url: http://127.0.0.1:4173/
   open_url: http://127.0.0.1:4173/
   default_port: 4173
+  start:
+  - npm
+  - run
+  - dev
+  cwd: src
+  env:
+    HOST: 127.0.0.1
+    PORT: '4173'
+  needs_node: true
 api_keys:
 - aisstream
 - cesium_ion

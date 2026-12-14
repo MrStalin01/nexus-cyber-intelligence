@@ -19,6 +19,8 @@ export interface Tool {
   actions: { id: string; name: string; description: string; active: boolean; requires_privileges: boolean; timeout_s: number }[];
   install_plan: { platform: string; steps: InstallStep[] };
   current_platform: string;
+  service_runtime: { managed_running: boolean; pid: number | null; open_url: string | null } | null;
+  managed_install: { method: string; packages: string[]; location: string | null; installed_by: string; installed_at: string; updated_at: string } | null;
 }
 
 export interface JobSummary {
@@ -48,3 +50,20 @@ export interface AuthorizedTarget {
 export interface Project { id: number; name: string; description: string; created_by: string; created_at: string; archived: boolean; targets: AuthorizedTarget[] }
 
 export interface AuditEntry { id: number; ts: string; username: string | null; action: string; target: string | null; outcome: string; ip: string | null; details: Record<string, unknown> }
+
+export interface PlanStep { description: string; argv: string[] | null; cwd: string | null; internal: string | null; manual: boolean }
+export interface InstallPlan {
+  tool_id: string; op: "install" | "update" | "uninstall"; method: string | null; supported: boolean; reason: string | null;
+  requires_root: boolean; steps: PlanStep[]; packages: string[]; location: string | null; notes: string[]; plan_id: string;
+}
+export interface Job {
+  id: string; tool_id: string; action_id: string; params: Record<string, unknown>; project_id: number | null; status: string;
+  progress: number; created_by: string; created_at: string; started_at: string | null; finished_at: string | null;
+  exit_code: number | null; tool_version: string | null; privileged: boolean; command: unknown[]; result?: Record<string, unknown> | null;
+  error?: string | null;
+}
+export interface Activity {
+  days: { date: string; done: number; error: number; cancelled: number; running: number }[];
+  by_tool: { tool_id: string; count: number }[];
+  events: { ts: string; username: string | null; action: string; target: string | null; outcome: string }[];
+}

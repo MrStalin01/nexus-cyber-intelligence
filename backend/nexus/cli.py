@@ -74,6 +74,15 @@ async def _tools() -> None:
         print(f"{a.manifest.id:16} {st.state:22} {st.version or '-':10} {a.manifest.integration.status:12} {st.path or ''}")
 
 
+def _pkg_allowlist() -> None:
+    from nexus.tools.installer import apt_packages_from_manifests
+    from nexus.tools.registry import ToolRegistry
+
+    reg = ToolRegistry(get_settings())
+    reg.load()
+    print("\n".join(apt_packages_from_manifests(reg.all())))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="nexus", description="NEXUS Cyber Intelligence")
     parser.add_argument("-V", "--version", action="version", version=f"nexus {__version__}")
@@ -85,6 +94,7 @@ def main() -> None:
     rp = sub.add_parser("reset-password", help="Restablece la contraseña de un usuario")
     rp.add_argument("username")
     sub.add_parser("tools", help="Muestra el estado detectado de las herramientas")
+    sub.add_parser("pkg-allowlist", help="Paquetes apt que el helper puede instalar (según los manifiestos)")
     args = parser.parse_args()
     if args.cmd == "serve":
         cmd_serve(args)
@@ -94,6 +104,8 @@ def main() -> None:
         sys.exit(asyncio.run(_reset_password(args.username)))
     elif args.cmd == "tools":
         asyncio.run(_tools())
+    elif args.cmd == "pkg-allowlist":
+        _pkg_allowlist()
     else:
         parser.print_help()
 

@@ -55,7 +55,7 @@ async def system_status(request: Request, _: CurrentUser = Depends(get_current_u
     cfgs = {c.tool_id: c for c in (await db.execute(select(ToolConfig))).scalars().all()}
     adapters = request.app.state.registry.all()
     tools, docker = await asyncio.gather(
-        asyncio.gather(*(tool_payload(a, cfgs.get(a.manifest.id)) for a in adapters)), docker_status())
+        asyncio.gather(*(tool_payload(a, cfgs.get(a.manifest.id), request) for a in adapters)), docker_status())
     counts: dict[str, int] = {}
     for t in tools:
         counts[t["status"]["state"]] = counts.get(t["status"]["state"], 0) + 1
@@ -151,3 +151,37 @@ async def ws_jobs(ws: WebSocket) -> None:
 @router.websocket("/ws/jobs/{job_id}")
 async def ws_job(ws: WebSocket, job_id: str) -> None:
     await _stream(ws, f"job:{job_id}")
+
+
+@router.get("/system/activity")
+async def activity(user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+                   days: int = Query(14, ge=1, le=90)) -> dict:
+    """Series para los gráficos del dashboard. Sólo datos registrados por NEXUS (nada estimado)."""
+    since = utcnow() - timedelta(days=days - 1)
+    start_day = since.date()
+    rows = (await db.execute(select(Job.created_at, Job.status, Job.tool_id).where(Job.created_at >= since.replace(
+        hour=0, minute=0, second=0, microsecond=0)))).all()
+    day_keys = [(start_day + timedelta(days=i)).isoformat() for i in range(days)]
+    per_day = {d: {"done": 0, "error": 0, "cancelled": 0, "running": 0} for d in day_keys}
+    by_tool: dict[str, int] = {}
+    for created, status, tool in rows:
+        d = created.date().isoformat()
+        if d in per_day:
+            bucket = {"interrupted": "cancelled", "queued": "running"}.get(status, status)
+            per_day[d][bucket] = per_day[d].get(bucket, 0) + 1
+        by_tool[tool] = by_tool.get(tool, 0) + 1
+    events: list[dict] = []
+    if user.has_role("admin"):
+        audit_rows = (await db.execute(select(AuditLog).order_by(AuditLog.ts.desc()).limit(15))).scalars().all()
+        events = [{"ts": a.ts, "username": a.username, "action": a.action, "target": a.target, "outcome": a.outcome}
+                  for a in audit_rows]
+    return {"days": [{"date": d, **per_day[d]} for d in day_keys],
+            "by_tool": sorted(({"tool_id": k, "count": v} for k, v in by_tool.items()), key=lambda x: -x["count"]),
+            "events": events}
+
+
+@router.get("/system/logs")
+async def app_logs(request: Request, _: CurrentUser = Depends(require_role("admin"))) -> dict:
+    from nexus.jobs.manager import _tail
+
+    return {"log": _tail(request.app.state.settings.logs_dir / "nexus.log", 100_000)}

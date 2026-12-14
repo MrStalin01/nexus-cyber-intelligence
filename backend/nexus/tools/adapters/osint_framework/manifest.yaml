@@ -11,7 +11,11 @@ integration:
   mode: data
   status: planned
 install:
+  kali:
+  - method: git
+    repo: https://github.com/lockfale/OSINT-Framework
+    notes: Sólo se usa su arf.json.
   debian:
-  - method: venv-git
+  - method: git
     repo: https://github.com/lockfale/OSINT-Framework
     notes: Sólo se usa su arf.json.

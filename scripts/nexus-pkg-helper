@@ -1,0 +1,31 @@
+#!/bin/sh
+# nexus-pkg-helper — único punto por el que NEXUS puede usar apt con privilegios.
+#
+# Se instala como root en /usr/local/lib/nexus/nexus-pkg-helper (0755, propiedad de root) y se autoriza con
+#   <usuario> ALL=(root) NOPASSWD: /usr/local/lib/nexus/nexus-pkg-helper
+# Sólo acepta: check | install PKG... | upgrade PKG... | remove PKG...
+# y sólo paquetes listados en /etc/nexus/pkg-allowlist (propiedad de root, uno por línea).
+set -eu
+ALLOW=/etc/nexus/pkg-allowlist
+export DEBIAN_FRONTEND=noninteractive
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+die() { echo "nexus-pkg-helper: $*" >&2; exit 2; }
+[ "$(id -u)" -eq 0 ] || die "debe ejecutarse con sudo"
+[ -f "$ALLOW" ] || die "falta $ALLOW"
+[ "$(stat -c %u "$ALLOW")" -eq 0 ] || die "$ALLOW debe pertenecer a root"
+
+cmd="${1:-}"; [ $# -gt 0 ] && shift
+[ "$cmd" = "check" ] && { echo ok; exit 0; }
+case "$cmd" in install|upgrade|remove) ;; *) die "orden no permitida: $cmd" ;; esac
+[ $# -ge 1 ] || die "faltan paquetes"
+[ $# -le 20 ] || die "demasiados paquetes"
+for p in "$@"; do
+  printf '%s' "$p" | grep -Eq '^[a-z0-9][a-z0-9+.-]{0,99}$' || die "nombre de paquete inválido: $p"
+  grep -Fxq -- "$p" "$ALLOW" || die "paquete no permitido: $p"
+done
+case "$cmd" in
+  install) apt-get update -q && apt-get install -y -q -- "$@" ;;
+  upgrade) apt-get update -q && apt-get install -y -q --only-upgrade -- "$@" ;;
+  remove)  apt-get remove -y -q -- "$@" ;;
+esac

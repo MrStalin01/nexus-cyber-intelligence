@@ -1,17 +1,59 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Activity, Container, Cpu, ShieldAlert } from "lucide-react";
+import { Activity as ActivityIcon, Container, Cpu, ListChecks, ShieldAlert } from "lucide-react";
 import { api } from "@/api/client";
-import type { SystemStatus } from "@/api/types";
+import type { Activity, Job, SystemStatus } from "@/api/types";
+import { HBars, StackedBars, type StackSeries } from "@/components/Charts";
+import { DataTable, type Column, type Filter } from "@/components/DataTable";
+import JobViewer from "@/components/JobViewer";
+import Modal from "@/components/Modal";
+import { useAuth } from "@/lib/auth";
 import { Card, Empty, ErrorBox, JobStatus, Meter, PageHeader, Spinner, StateBadge, Stat } from "@/components/ui";
 import { fmtBytes, fmtDate, fmtUptime } from "@/lib/format";
 
+const JOB_SERIES: StackSeries[] = [
+  { key: "done", label: "Completados", color: "var(--color-ok)" },
+  { key: "error", label: "Con error", color: "var(--color-bad)" },
+  { key: "cancelled", label: "Cancelados / interrumpidos", color: "var(--color-muted)" },
+  { key: "running", label: "En cola / en curso", color: "var(--color-info)" },
+];
+const OUTCOME: Record<string, string> = { ok: "correcto", denied: "denegado", error: "error" };
+const STATUS_LABEL: Record<string, string> = {
+  queued: "En cola", running: "En curso", done: "Completado", error: "Error", cancelled: "Cancelado", interrupted: "Interrumpido",
+};
+
+function JobTable({ jobs, onOpen }: { jobs: Job[]; onOpen: (id: string) => void }) {
+  const columns: Column<Job>[] = [
+    { key: "created_at", header: "Fecha", className: "font-mono text-xs whitespace-nowrap", render: (j) => fmtDate(j.created_at) },
+    { key: "tool_id", header: "Herramienta" },
+    { key: "action_id", header: "Acción" },
+    { key: "target", header: "Objetivo", className: "font-mono text-xs", value: (j) => (j.params?.target as string) ?? null },
+    { key: "created_by", header: "Usuario" },
+    { key: "status", header: "Estado", render: (j) => <JobStatus status={j.status} /> },
+  ];
+  const tools = [...new Set(jobs.map((j) => j.tool_id))].sort();
+  const filters: Filter<Job>[] = [
+    { key: "status", label: "Estado", options: Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label })), match: (j, v) => j.status === v },
+    { key: "tool", label: "Herramienta", options: tools.map((t) => ({ value: t, label: t })), match: (j, v) => j.tool_id === v },
+  ];
+  return <DataTable rows={jobs} columns={columns} filters={filters} rowKey={(j) => j.id} onRowClick={(j) => onOpen(j.id)}
+    pageSize={10} empty="Todavía no se ha ejecutado ningún trabajo." />;
+}
+
 export default function DashboardPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const [days, setDays] = useState(14);
+  const [openJob, setOpenJob] = useState<string | null>(null);
   const q = useQuery({ queryKey: ["system"], queryFn: () => api<SystemStatus>("/api/system/status"), refetchInterval: 10_000 });
+  const act = useQuery({ queryKey: ["activity", days], queryFn: () => api<Activity>(`/api/system/activity?days=${days}`), refetchInterval: 15_000 });
+  const jobs = useQuery({ queryKey: ["jobs", "all"], queryFn: () => api<Job[]>("/api/jobs?limit=500"), refetchInterval: 10_000 });
   const s = q.data;
   return (
     <>
-      <PageHeader title="Dashboard" subtitle="Estado general de la plataforma y actividad reciente" icon={<Activity className="size-5" />} />
+      {openJob && <Modal wide title="Detalle del trabajo" onClose={() => setOpenJob(null)}><JobViewer jobId={openJob} /></Modal>}
+      <PageHeader title="Dashboard" subtitle="Estado general de la plataforma y actividad reciente" icon={<ActivityIcon className="size-5" />} />
       <ErrorBox error={q.error} />
       {q.isLoading && <Spinner />}
       {s && (
@@ -20,7 +62,7 @@ export default function DashboardPage() {
             <Stat label="Herramientas disponibles" tone="ok"
               value={`${(s.tools.by_state.available ?? 0) + (s.tools.by_state.running ?? 0)} / ${s.tools.total}`}
               hint={`${s.tools.by_state.not_installed ?? 0} no instaladas · ${s.tools.by_state.needs_config ?? 0} requieren configuración`} />
-            <Stat label="Análisis (7 días)" tone="accent" value={s.jobs.last_7d}
+            <Stat label="Trabajos (7 días)" tone="accent" value={s.jobs.last_7d}
               hint={`${s.jobs.by_status.running ?? 0} en curso · ${s.jobs.by_status.error ?? 0} con error en total`} />
             <Stat label="Proyectos" value={s.projects} hint="Investigaciones con alcance autorizado" />
             <Stat label="Acciones denegadas (7 días)" tone={s.security.denied_actions_7d ? "warn" : "default"}
@@ -35,15 +77,15 @@ export default function DashboardPage() {
                 <div className="flex justify-between"><dt className="text-muted">Tiempo activo</dt><dd className="font-mono">{fmtUptime(s.uptime_s)}</dd></div>
                 <div>
                   <div className="mb-1 flex justify-between"><dt className="text-muted">CPU ({s.host.cpu_count} núcleos)</dt><dd className="font-mono">{s.host.cpu_percent.toFixed(0)}%</dd></div>
-                  <Meter value={s.host.cpu_percent} />
+                  <Meter usage value={s.host.cpu_percent} />
                 </div>
                 <div>
                   <div className="mb-1 flex justify-between"><dt className="text-muted">Memoria ({fmtBytes(s.host.mem_total)})</dt><dd className="font-mono">{s.host.mem_used_percent.toFixed(0)}%</dd></div>
-                  <Meter value={s.host.mem_used_percent} />
+                  <Meter usage value={s.host.mem_used_percent} />
                 </div>
                 <div>
                   <div className="mb-1 flex justify-between"><dt className="text-muted">Disco de datos ({fmtBytes(s.host.disk_total)})</dt><dd className="font-mono">{s.host.disk_used_percent.toFixed(0)}%</dd></div>
-                  <Meter value={s.host.disk_used_percent} />
+                  <Meter usage value={s.host.disk_used_percent} />
                 </div>
               </dl>
             </Card>
@@ -80,28 +122,42 @@ export default function DashboardPage() {
             </Card>
           </div>
 
-          <Card title={<span className="flex items-center gap-2"><ShieldAlert className="size-3.5" /> Últimos análisis</span>}>
-            {s.jobs.recent.length === 0 ? <Empty>Todavía no se ha ejecutado ningún análisis.</Empty> : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="text-left text-xs uppercase tracking-wider text-muted">
-                    <tr><th className="py-2 pr-4">Fecha</th><th className="pr-4">Herramienta</th><th className="pr-4">Acción</th><th className="pr-4">Objetivo</th><th className="pr-4">Usuario</th><th>Estado</th></tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {s.jobs.recent.map((j) => (
-                      <tr key={j.id}>
-                        <td className="py-2 pr-4 font-mono text-xs">{fmtDate(j.created_at)}</td>
-                        <td className="pr-4">{j.tool_id}</td><td className="pr-4">{j.action_id}</td>
-                        <td className="pr-4 font-mono text-xs">{j.target ?? "—"}</td><td className="pr-4">{j.created_by}</td>
-                        <td><JobStatus status={j.status} /></td>
-                      </tr>
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Card className="lg:col-span-2" title={`Trabajos por día (${days} días)`}
+              actions={<select className="input w-auto py-1 text-xs" aria-label="Periodo" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+                {[7, 14, 30, 90].map((d) => <option key={d} value={d}>{d} días</option>)}
+              </select>}>
+              {act.data ? <StackedBars data={act.data.days} series={JOB_SERIES} /> : <Spinner />}
+              <p className="mt-2 text-xs text-muted">Fuente: registro de trabajos de NEXUS · actualizado {act.dataUpdatedAt ? fmtDate(new Date(act.dataUpdatedAt).toISOString()) : "—"}</p>
+            </Card>
+            <Card title="Trabajos por herramienta">
+              {act.data ? <HBars data={act.data.by_tool.map((t) => ({ label: t.tool_id, value: t.count }))} /> : <Spinner />}
+            </Card>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Card className={isAdmin ? "lg:col-span-2" : "lg:col-span-3"} title={<span className="flex items-center gap-2"><ShieldAlert className="size-3.5" /> Historial de trabajos</span>}>
+              <JobTable jobs={jobs.data ?? []} onOpen={setOpenJob} />
+            </Card>
+            {isAdmin && (
+              <Card title={<span className="flex items-center gap-2"><ListChecks className="size-3.5" /> Actividad reciente</span>}
+                actions={<Link to="/settings" className="text-xs text-accent hover:underline">Auditoría →</Link>}>
+                {!act.data ? <Spinner /> : act.data.events.length === 0 ? <Empty>Sin eventos.</Empty> : (
+                  <ol className="space-y-2.5 text-sm">
+                    {act.data.events.map((e, i) => (
+                      <li key={i} className="flex gap-2">
+                        <span className={`mt-1.5 inline-block size-1.5 shrink-0 rounded-full ${e.outcome === "ok" ? "bg-ok" : e.outcome === "denied" ? "bg-warn" : "bg-bad"}`} />
+                        <div className="min-w-0">
+                          <div className="truncate"><span className="font-mono text-xs">{e.action}</span>{e.target && <span className="text-muted"> · {e.target}</span>}</div>
+                          <div className="text-xs text-muted">{fmtDate(e.ts)} · {e.username ?? "anónimo"} · {OUTCOME[e.outcome] ?? e.outcome}</div>
+                        </div>
+                      </li>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                  </ol>
+                )}
+              </Card>
             )}
-          </Card>
-          <p className="text-xs text-muted">Los paneles de IP investigadas, dominios, IOC y alertas se añaden con sus módulos (Fases 3 y 4).</p>
+          </div>
         </div>
       )}
     </>

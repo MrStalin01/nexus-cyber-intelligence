@@ -14,6 +14,13 @@ integration:
 executables:
 - photon
 install:
+  kali:
+  - method: venv-git
+    repo: https://github.com/s0md3v/Photon
+    entrypoint:
+      script: photon.py
   debian:
   - method: venv-git
     repo: https://github.com/s0md3v/Photon
+    entrypoint:
+      script: photon.py

@@ -23,6 +23,8 @@ install:
     - sherlock
     requires_root: true
   debian:
-  - method: pipx
+  - method: venv-pip
     packages:
     - sherlock-project
+    entrypoint:
+      console: sherlock

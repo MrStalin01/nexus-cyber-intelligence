@@ -12,6 +12,8 @@ Roles: `viewer` (consulta), `analyst` (ejecuta análisis y gestiona proyectos), 
 |---|---|---|---|
 | GET | `/api/health` | público | Estado y versión |
 | GET | `/api/system/status` | viewer | Plataforma, CPU/memoria/disco, herramientas por estado, Docker, trabajos recientes, denegaciones 7 días |
+| GET | `/api/system/activity?days=14` | viewer | Trabajos por día y estado, por herramienta; últimos eventos de auditoría (sólo admin) |
+| GET | `/api/system/logs` | admin | Últimos 100 kB de `data/logs/nexus.log` |
 | GET | `/api/audit?limit=&offset=&action=&outcome=` | admin | Registro de auditoría |
 
 ## Autenticación y usuarios
@@ -30,6 +32,10 @@ Roles: `viewer` (consulta), `analyst` (ejecuta análisis y gestiona proyectos), 
 | GET | `/api/tools` | viewer | Manifiesto + estado real (instalada, ruta, versión, privilegios) + acciones + plan de instalación |
 | GET | `/api/tools/{id}` | viewer | Igual para una herramienta |
 | PUT | `/api/tools/{id}/config` | admin | `{custom_path, enabled}`. La ruta debe ser absoluta, ejecutable y llamarse como el ejecutable declarado |
+| GET | `/api/tools/{id}/plan?op=install\|update\|uninstall` | admin | Plan exacto (pasos, argv, cwd) y `plan_id` |
+| POST | `/api/tools/{id}/manage` | admin | `{op, plan_id, confirm: true}` → crea un trabajo de instalación. 409 si el plan cambió u otra operación está en curso |
+| POST | `/api/tools/{id}/service/start\|stop` | analyst | Inicia/detiene el servicio local (127.0.0.1) |
+| GET | `/api/tools/{id}/service/logs` | analyst | Últimos 100 kB del log del servicio |
 
 ## Proyectos y alcance
 | Método | Ruta | Rol | Descripción |

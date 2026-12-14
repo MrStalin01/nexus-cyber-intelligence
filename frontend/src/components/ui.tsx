@@ -102,8 +102,10 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="rounded-md border border-dashed border-line p-6 text-center text-sm text-muted">{children}</div>;
 }
 
-export function Meter({ value, tone = "accent" }: { value: number; tone?: "accent" | "warn" | "bad" | "ok" }) {
-  const t = value >= 90 ? "bad" : value >= 75 ? "warn" : tone;
+/* `usage`: medidor de consumo (CPU, memoria…) que pasa a aviso/crítico con valores altos.
+   Sin `usage` es una barra de progreso y respeta el tono indicado. */
+export function Meter({ value, tone = "accent", usage = false }: { value: number; tone?: "accent" | "warn" | "bad" | "ok"; usage?: boolean }) {
+  const t = usage && value >= 90 ? "bad" : usage && value >= 75 ? "warn" : tone;
   const bg = { accent: "bg-accent", warn: "bg-warn", bad: "bg-bad", ok: "bg-ok" }[t];
   return (
     <div className="h-1.5 w-full overflow-hidden rounded bg-panel-2">

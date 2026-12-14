@@ -24,3 +24,5 @@ install:
   debian:
   - method: venv-git
     repo: https://github.com/lanmaster53/recon-ng
+    entrypoint:
+      script: recon-ng
