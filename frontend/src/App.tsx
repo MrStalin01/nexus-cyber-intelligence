@@ -19,6 +19,7 @@ const OsintPage = lazy(() => import("@/pages/OsintPage"));
 const ThreatPage = lazy(() => import("@/pages/ThreatPage"));
 const WebSecPage = lazy(() => import("@/pages/WebSecPage"));
 const GeoPage = lazy(() => import("@/pages/GeoPage"));
+const ForensicsPage = lazy(() => import("@/pages/ForensicsPage"));
 const lazyEl = (el: React.ReactNode) => <Suspense fallback={<Spinner />}>{el}</Suspense>;
 
 export default function App() {
@@ -36,6 +37,7 @@ export default function App() {
         <Route path="cti" element={lazyEl(<ThreatPage />)} />
         <Route path="websec" element={lazyEl(<WebSecPage />)} />
         <Route path="geo" element={lazyEl(<GeoPage />)} />
+        <Route path="forensics" element={lazyEl(<ForensicsPage />)} />
         <Route path="tools" element={<ToolsPage />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="settings" element={<SettingsPage />} />

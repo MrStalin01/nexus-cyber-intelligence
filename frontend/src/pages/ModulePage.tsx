@@ -9,8 +9,6 @@ import type { NavItem } from "@/components/nav";
 // Módulos cuya interfaz se construye en la Fase 4. No se muestran botones sin función:
 // sólo qué incluirá el módulo y el estado real de las herramientas de las que depende.
 const MODULES: Record<string, { phase: string; features: string[]; tools: string[] }> = {
-  forensics: { phase: "Fase 4.8", tools: ["exiftool"],
-    features: ["Tipo real por firma (magic bytes)", "MD5, SHA1, SHA256", "Metadatos", "Análisis estático PE/ELF básico e indicadores", "Consulta del hash en VirusTotal (sin subir el archivo)", "Nunca se ejecuta el archivo"] },
   utilities: { phase: "Fase 4.9", tools: [],
     features: ["Hashes, Base64, hexadecimal", "Calculadora de subredes IPv4/IPv6", "DNS/WHOIS lookup", "Cabeceras HTTP y certificado SSL", "JWT, regex, contraseñas seguras", "Timestamps y analizador de URL"] },
 };

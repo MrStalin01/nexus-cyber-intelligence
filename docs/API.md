@@ -96,4 +96,7 @@ POST /api/jobs
 | GET | `/api/intel/attack/matrix` | viewer | Tácticas con sus técnicas |
 | GET | `/api/intel/attack/techniques?q=&tactic=` · `/techniques/{id}` | viewer | Búsqueda y ficha de técnica (grupos, software, mitigaciones) |
 | GET | `/api/intel/attack/groups?q=` · `/groups/{id}` | viewer | Grupos y sus técnicas |
+| POST | `/api/forensics/analyze` | analyst | multipart `file`: análisis estático (el fichero se borra al terminar; máx. `NEXUS_FORENSICS_MAX_MB`) |
+| GET | `/api/forensics?sha256=` · `/api/forensics/{id}` | viewer | Historial de análisis y detalle |
+| DELETE | `/api/forensics/{id}` | analyst | Borra un análisis (auditado) |
 | GET | `/api/intel/geo` | viewer | Capa geográfica con lo ya guardado: IP con coordenadas de IPinfo, veredicto IOC, recuento por país, IOC IP sin geolocalizar, fuente y fechas. No consulta nada |

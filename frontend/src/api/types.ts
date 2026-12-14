@@ -151,3 +151,31 @@ export interface GeoLayer {
   points: GeoPoint[]; countries: Record<string, GeoCountry>; unlocated_iocs: { ip: string; verdict: Verdict; checked_at: string | null }[];
   source: { id: string; name: string; link: string; oldest: string | null; newest: string | null }; accuracy: string;
 }
+
+// File Forensics (backend: intel/forensics.py)
+export interface FxIndicator { level: "bad" | "warn" | "info"; label: string; detail: string }
+export interface FxSection { name: string; entropy: number; exec: boolean; write: boolean; virtual_size?: number; raw_size?: number; size?: number }
+export interface FxPe {
+  format: "PE"; error?: string; machine: string; is_dll: boolean; is_driver: boolean; is_64: boolean; dotnet: boolean; compile_time: number;
+  subsystem: string; entry_point: string; image_base: string; imphash: string | null; signed: boolean; sections: FxSection[];
+  imports: Record<string, string[]>; import_count: number; exports: string[]; suspicious_apis: Record<string, string[]>; packers: string[]; overlay: number;
+}
+export interface FxElf {
+  format: "ELF"; error?: string; machine: string; class: number; type: string; entry_point: string; interpreter: string | null; static: boolean;
+  stripped: boolean; pie: boolean; nx_stack: boolean; sections: FxSection[]; needed: string[]; imported_symbols: string[]; packers: string[];
+}
+export interface FxResult {
+  filename: string; size: number; hashes: { md5: string; sha1: string; sha256: string }; entropy: number;
+  type: { signature: { description: string; mime: string; extensions: string[] } | null; libmagic: string | null; extension: string };
+  pe: FxPe | null; elf: FxElf | null;
+  office: { entries: number; ooxml: boolean; macros: string[]; external_targets: string[]; executables_inside: string[] } | null;
+  pdf: Record<string, number> | null;
+  strings: { urls: string[]; ips: string[]; emails: string[]; registry: string[]; paths: string[]; total: number };
+  metadata: { status: "ok" | "error" | "not_installed"; error?: string; groups?: Record<string, Record<string, string | number | boolean | null>>; count?: number };
+  indicators: FxIndicator[];
+}
+export interface FxSummary {
+  id: string; filename: string; size: number; sha256: string; md5: string; sha1: string; file_type: string | null; indicators: number;
+  created_by: string; created_at: string; levels: { bad: number; warn: number; info: number };
+}
+export interface FxAnalysis extends FxSummary { result: FxResult }

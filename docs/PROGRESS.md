@@ -17,7 +17,7 @@ Este documento permite retomar el proyecto en otra sesión: qué está hecho, c�
 - **Fase 1 — Investigación y arquitectura:** ✅ completada (`FASE1_ARQUITECTURA.md`).
 - **Fase 2 — Infraestructura:** ✅ completada (fusionada en `main`, PR #1).
 - **Fase 3 — Interfaz principal:** ✅ completada (fusionada en `main`, PR #2).
-- **Fase 4 — Integraciones:** ⏳ en curso. 4.1 Network Scanner ✅ · 4.2 IP Intelligence ✅ · 4.3 OSINT ✅ · 4.4 DNS & Domains ✅ · 4.5 Threat Intelligence ✅ · 4.6 Web Security ✅ · 4.7 Geo Intelligence ✅ · 4.8 File Forensics y 4.9 Utilities pendientes.
+- **Fase 4 — Integraciones:** ⏳ en curso. 4.1 Network Scanner ✅ · 4.2 IP Intelligence ✅ · 4.3 OSINT ✅ · 4.4 DNS & Domains ✅ · 4.5 Threat Intelligence ✅ · 4.6 Web Security ✅ · 4.7 Geo Intelligence ✅ · 4.8 File Forensics ✅ · 4.9 Utilities pendiente.
 - **Fases 5 y 6:** no iniciadas.
 
 ## Fase 2: qué hay implementado
@@ -75,6 +75,17 @@ Frontend:
 - **Pendiente del módulo OSINT** (estaba en la descripción original): grafo de relaciones entre entidades e investigaciones guardadas por proyecto. Los metadatos de archivos se harán en File Forensics (4.8).
 - No verificado aquí contra Internet: Sherlock y theHarvester (el entorno no tiene salida a esos sitios); sus parsers se prueban con la salida real documentada en su código.
 
+## Fase 4.8: File Forensics
+- `backend/nexus/intel/forensics.py` + `api/forensics_routes.py`: subida de un fichero (máx. `NEXUS_FORENSICS_MAX_MB`, 200 por defecto) a `data/forensics/tmp` con nombre neutro, permisos 600 y sin bit de ejecución; **nunca se ejecuta ni se abre con su aplicación** y se borra al terminar. Sólo se guarda el resultado (tabla `forensic_analyses`, migración `0005`).
+- Tipo real por firma (tabla propia) + libmagic (`file`), comparado con la extensión; MD5, SHA-1, SHA-256, entropía.
+- Metadatos con ExifTool (proceso aparte, sin shell, 60 s y 1 GB como máximo; se ocultan los datos del fichero temporal).
+- PE con `pefile` (arquitectura, secciones con entropía y permisos, importaciones, exportaciones, imphash, firma, overlay, empaquetadores) y ELF con `pyelftools` (bibliotecas, símbolos importados, PIE/NX/stripped).
+- Indicadores: doble extensión, extensión que no cuadra, entropía alta, APIs sospechosas, secciones W+X, macros VBA y plantillas externas en Office, acciones automáticas y JavaScript en PDF, URL/IP/correos/claves de registro/rutas en las cadenas. Son pistas, no veredicto.
+- Reputación del hash: botón que envía sólo el SHA-256 a Threat Intelligence (MalwareBazaar, ThreatFox, OTX, VirusTotal, MISP/OpenCTI). El fichero nunca sale del equipo.
+- ExifTool pasa a «implementada» (modo library). Dependencias nuevas: `pefile` (MIT) y `pyelftools` (dominio público).
+- Probado con ficheros reales: ELF del sistema, lanzador PE de pip (distlib), DOCM con macro, PDF con /OpenAction + /JS y PNG con metadatos leídos por ExifTool 12.76.
+- Limitación conocida: algunas «IP» de las cadenas pueden ser números de versión (la UI lo advierte).
+
 ## Fase 4.7: Geo Intelligence
 - God's Eye View (`adapters/gods_eye_view`): **implementado y probado de verdad**. Se instala como dice su README (git clone + `npm ci`) y se arranca con `npm run dev` en 127.0.0.1:4173 sin modificar nada. NEXUS comprueba la versión de Node que exige su package.json (`>=24.14.0 <25 || >=26 <27`): con Node antiguo el plan de instalación y el arranque se niegan explicando qué falta. Las claves de Ajustes AISStream y Cesium ion se le pasan como variables de entorno (nunca al log); el resto se configuran en su panel «POWER UP». Probado aquí con Node 24.24.0: NEXUS lo arrancó desde la UI y respondió (no admite iframe, se abre en ventana propia).
 - Núcleo: `ServiceSpec.node_engines` y `ServiceSpec.secret_env`; `node_satisfies()` / `node_problem()` en `tools/service.py`.
@@ -109,13 +120,13 @@ Frontend:
 - Dependencia nueva: `dnspython`.
 
 ## Pruebas
-- Backend: `cd backend && .venv/bin/python -m pytest` → **112 pruebas** (Geo: capa propia desde la caché, comprobación de versión de Node y paso de claves a God's Eye View, Web Security con escaneos reales de Nikto y Nuclei, cliente de ZAP y controles de Shannon, Threat Intelligence con transporte simulado y ATT&CK con el bundle real, OSINT: Sherlock/theHarvester/Photon con un rastreo real de Photon y el alcance obligatorio, DNS/TLS real con certificado autofirmado, Subfinder, IP Intelligence con transporte simulado, RustScan/L0p4Map/importación y alcance de la puerta de enlace, instalador y servicios, actividad del dashboard, Scope Guard, seguridad, parser Nmap con XML reales, registro de herramientas, API: setup, CSRF, bloqueo, roles, alcance, cifrado de claves y **un escaneo Nmap real contra 127.0.0.1** y **una instalación/desinstalación real de Photon** —requiere red; `NEXUS_TEST_NO_NET=1` la omite).
+- Backend: `cd backend && .venv/bin/python -m pytest` → **116 pruebas** (File Forensics con ELF, PE, DOCM, PDF y PNG reales, límites de tamaño y roles, Geo: capa propia desde la caché, comprobación de versión de Node y paso de claves a God's Eye View, Web Security con escaneos reales de Nikto y Nuclei, cliente de ZAP y controles de Shannon, Threat Intelligence con transporte simulado y ATT&CK con el bundle real, OSINT: Sherlock/theHarvester/Photon con un rastreo real de Photon y el alcance obligatorio, DNS/TLS real con certificado autofirmado, Subfinder, IP Intelligence con transporte simulado, RustScan/L0p4Map/importación y alcance de la puerta de enlace, instalador y servicios, actividad del dashboard, Scope Guard, seguridad, parser Nmap con XML reales, registro de herramientas, API: setup, CSRF, bloqueo, roles, alcance, cifrado de claves y **un escaneo Nmap real contra 127.0.0.1** y **una instalación/desinstalación real de Photon** —requiere red; `NEXUS_TEST_NO_NET=1` la omite).
 - Frontend: `cd frontend && npm test` (9 pruebas: navegación, insignias, DataTable, gráficos, plan de instalación, comparación de escaneos, limpieza de ANSI) y `npx tsc -b`.
 - Instalador probado en Ubuntu 24.04 (contenedor de desarrollo) con `-y`.
 - No probado todavía: `docker compose build` (el entorno de desarrollo no tenía demonio Docker), Kali real.
 
 ## Siguiente paso (Fase 4: integraciones)
-1. File Forensics (ExifTool, hashes, PE/ELF) (siguiente) y Utilities.
+1. Utilities (siguiente).
 2. OSINT pendiente: grafo de relaciones, investigaciones guardadas, Recon-ng y Amass.
 3. Threat Intelligence pendiente: repositorio propio de IOC y mapa de amenazas.
 4. Web Security: probar ZAP y Shannon en Kali con sus requisitos reales.

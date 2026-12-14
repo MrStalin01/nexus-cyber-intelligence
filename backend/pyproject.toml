@@ -24,6 +24,8 @@ dependencies = [
     "psutil>=6.0",
     "python-multipart>=0.0.18",
     "dnspython>=2.7",
+    "pefile>=2024.8.26",
+    "pyelftools>=0.31",
 ]
 
 [project.optional-dependencies]

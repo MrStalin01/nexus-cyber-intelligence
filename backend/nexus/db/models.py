@@ -199,3 +199,21 @@ class IntelCache(Base):
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     fetched_at: Mapped[datetime] = _dt()
     requested_by: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class ForensicAnalysis(Base):
+    """Resultado de un análisis estático de fichero. El fichero NO se guarda: se borra al terminar el análisis."""
+
+    __tablename__ = "forensic_analyses"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    size: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    md5: Mapped[str] = mapped_column(String(32), nullable=False)
+    sha1: Mapped[str] = mapped_column(String(40), nullable=False)
+    file_type: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    indicators: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    result: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    created_by: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = _dt()
