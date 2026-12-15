@@ -54,8 +54,14 @@ function ProvidersTab() {
 function ProviderCard({ p, canEdit, canTest }: { p: Provider; canEdit: boolean; canTest: boolean }) {
   const qc = useQueryClient();
   const [key, setKey] = useState("");
+  const [url, setUrl] = useState("");
+  const [verifyTls, setVerifyTls] = useState(true);
+  const needsUrl = p.fields?.includes("url") ?? false;
   const done = () => { setKey(""); void qc.invalidateQueries({ queryKey: ["providers"] }); };
-  const save = useMutation({ mutationFn: () => api(`/api/settings/providers/${p.id}`, { method: "PUT", json: { api_key: key } }), onSuccess: done });
+  const save = useMutation({
+    mutationFn: () => api(`/api/settings/providers/${p.id}`, { method: "PUT", json: needsUrl ? { api_key: key, url: url.trim(), verify_tls: verifyTls } : { api_key: key } }),
+    onSuccess: done,
+  });
   const test = useMutation({ mutationFn: () => api(`/api/settings/providers/${p.id}/test`, { method: "POST" }), onSuccess: done });
   const del = useMutation({ mutationFn: () => api(`/api/settings/providers/${p.id}`, { method: "DELETE" }), onSuccess: done });
   return (
@@ -68,14 +74,22 @@ function ProviderCard({ p, canEdit, canTest }: { p: Provider; canEdit: boolean; 
       {p.notes && <div className="mb-2 text-xs text-muted">{p.notes}</div>}
       {p.configured ? (
         <div className="mb-2 text-xs">
-          Configurada (…{p.hint || "****"}) · {fmtDate(p.updated_at)}
+          Configurada ({needsUrl ? p.hint : `…${p.hint || "****"}`}) · {fmtDate(p.updated_at)}
           {p.last_test_message && <div className={p.last_test_ok ? "text-ok" : p.last_test_ok === false ? "text-bad" : "text-muted"}>{p.last_test_message}</div>}
         </div>
       ) : <div className="mb-2 text-xs text-muted">Sin configurar.</div>}
       {canEdit && (
-        <form className="flex gap-2" onSubmit={(e: FormEvent) => { e.preventDefault(); if (key.trim()) save.mutate(); }}>
-          <input className="input font-mono text-xs" type="password" autoComplete="off" placeholder={p.configured ? "Sustituir clave…" : "Pegar clave API…"} value={key} onChange={(e) => setKey(e.target.value)} />
-          <button className="btn-primary" disabled={!key.trim() || save.isPending}>{save.isPending ? "Probando…" : "Guardar"}</button>
+        <form className="flex flex-wrap gap-2" onSubmit={(e: FormEvent) => { e.preventDefault(); if (key.trim() && (!needsUrl || url.trim())) save.mutate(); }}>
+          {needsUrl && (
+            <div className="flex w-full flex-wrap items-center gap-3">
+              <input className="input flex-1 font-mono text-xs" type="url" placeholder="URL de la instancia, p. ej. https://misp.mi-red.local" value={url} onChange={(e) => setUrl(e.target.value)} required />
+              <label className="flex items-center gap-1.5 text-xs text-muted" title="Desactívalo sólo para instancias propias con certificado autofirmado">
+                <input type="checkbox" checked={verifyTls} onChange={(e) => setVerifyTls(e.target.checked)} /> Verificar TLS
+              </label>
+            </div>
+          )}
+          <input className="input min-w-0 flex-1 font-mono text-xs" type="password" autoComplete="off" placeholder={p.configured ? "Sustituir clave…" : "Pegar clave API…"} value={key} onChange={(e) => setKey(e.target.value)} />
+          <button className="btn-primary" disabled={!key.trim() || (needsUrl && !url.trim()) || save.isPending}>{save.isPending ? "Probando…" : "Guardar"}</button>
         </form>
       )}
       <div className="mt-2 flex gap-2">

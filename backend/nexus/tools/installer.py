@@ -30,6 +30,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
+from nexus.tools.service import node_problem
 from nexus.tools.base import InstallStep, ToolAdapter, current_platform, linux_distro
 
 Op = Literal["install", "update", "uninstall"]
@@ -129,6 +130,13 @@ def build_plan(adapter: ToolAdapter, op: Op, managed: dict[str, Any] | None, set
 
     notes = [step.notes] if step.notes else []
     method = step.method
+    if step.python_max and method in ("venv-git", "venv-pip"):
+        py = pick_python(step.python_max)
+        if py is None:
+            return unsupported(f"Sus dependencias necesitan Python ≤ {step.python_max} y no se encontró ninguno "
+                               f"(p. ej. sudo apt install python{step.python_max}-venv).", method)
+        if py != sys.executable:
+            notes.append(f"Se usa {py} porque sus dependencias fijadas no admiten versiones de Python más nuevas.")
 
     if method == "apt":
         pkgs = step.packages
@@ -172,6 +180,9 @@ def build_plan(adapter: ToolAdapter, op: Op, managed: dict[str, Any] | None, set
             npm = shutil.which("npm")
             if npm is None:
                 return unsupported("Falta npm (sudo apt install npm). God's Eye View necesita Node 24.14+ con npm.", method)
+            engines = m.service.node_engines if m.service else None
+            if engines and (problem := node_problem(engines)):
+                return unsupported(f"{problem} Instala Node desde nodejs.org o con nvm y vuelve a intentarlo.", method)
             steps.append(PlanStep("Instalar dependencias (npm ci)", [npm, "ci", "--no-audit", "--no-fund"], cwd=str(src)))
         return InstallPlan(tid, op, method, True, None, False, steps, location=str(base), notes=notes)
 
@@ -207,6 +218,19 @@ def build_plan(adapter: ToolAdapter, op: Op, managed: dict[str, Any] | None, set
 
 
 # --------------------------------------------------------------------- pasos internos
+
+
+def pick_python(maximum: str) -> str | None:
+    """El intérprete python3.X más reciente del PATH que no supere `maximum` (y no anterior a 3.9)."""
+    top = int(maximum.split(".")[1])
+    cur = sys.version_info
+    if cur.major == 3 and cur.minor <= top:
+        return sys.executable
+    for minor in range(top, 8, -1):
+        found = shutil.which(f"python3.{minor}")
+        if found:
+            return found
+    return None
 
 
 def write_launcher(bindir: str, name: str, venv: str, src: str, script: str | None, console: str | None,

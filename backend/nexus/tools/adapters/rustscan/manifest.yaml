@@ -8,7 +8,8 @@ platforms:
 - linux
 integration:
   mode: cli
-  status: planned
+  status: implemented
+  notes: Modo greppable (-g), sin Nmap encadenado; límites de lote y timeout.
 executables:
 - rustscan
 version:

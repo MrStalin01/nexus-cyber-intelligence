@@ -8,8 +8,9 @@ platforms:
 - linux
 - windows
 integration:
-  mode: cli
-  status: planned
+  mode: library
+  status: implemented
+  notes: La usa File Forensics para extraer metadatos (`exiftool -json -G1 -a`) de una copia en cuarentena, sin shell, con límite de tiempo y memoria. Se recomienda 12.24 o posterior (CVE-2021-22204).
 executables:
 - exiftool
 version:

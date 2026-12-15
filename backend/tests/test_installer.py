@@ -88,7 +88,9 @@ async def test_service_manager_start_stop(tmp_path):
     assert "Inicio" in sm.logs("fake")
 
 
-async def test_manage_endpoints(admin_client):
+async def test_manage_endpoints(app, admin_client, monkeypatch):
+    # El plan de instalación depende de que la herramienta NO esté ya en el PATH de la máquina de pruebas.
+    monkeypatch.setattr(app.state.registry.get("photon"), "find_executable", lambda custom_path=None: None)
     r = await admin_client.get("/api/tools/photon/plan?op=install")
     assert r.status_code == 200
     plan = r.json()
@@ -128,3 +130,17 @@ async def test_real_install_and_uninstall_photon(admin_client, settings):
         await asyncio.sleep(0.3)
     assert job["status"] == "done", job.get("error")
     assert not (settings.tools_dir / "photon").exists()
+
+
+def test_python_max_picks_older_interpreter(reg, monkeypatch):
+    """SpiderFoot (debian, venv-git) fija lxml<5: el venv se crea con python3.12/3.11, nunca con uno más nuevo."""
+    monkeypatch.setattr(installer, "linux_distro", lambda: "debian")
+    monkeypatch.setattr(installer.sys, "version_info", SimpleNamespace(major=3, minor=13))
+    monkeypatch.setattr(installer.shutil, "which", lambda n: {"python3.11": "/usr/bin/python3.11", "git": "/usr/bin/git"}.get(n))
+    p = installer.build_plan(reg.get("spiderfoot"), "install", None, reg.settings)
+    assert p.supported, p.reason
+    venv_step = next(s for s in p.steps if s.argv and "venv" in s.argv)
+    assert venv_step.argv[0] == "/usr/bin/python3.11"
+    monkeypatch.setattr(installer.shutil, "which", lambda n: {"git": "/usr/bin/git"}.get(n))
+    p = installer.build_plan(reg.get("spiderfoot"), "install", None, reg.settings)
+    assert not p.supported and "3.12" in p.reason

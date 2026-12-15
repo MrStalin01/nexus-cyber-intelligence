@@ -9,7 +9,8 @@ platforms:
 - windows
 integration:
   mode: cli
-  status: planned
+  status: implemented
+  notes: 'CSV con todos los sitios comprobados; se muestran los perfiles encontrados.'
 executables:
 - sherlock
 version:

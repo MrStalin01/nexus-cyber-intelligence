@@ -22,9 +22,16 @@ que falta. Plataforma objetivo prioritaria: **Kali Linux, Debian y Ubuntu**.
 | Servicios locales (SpiderFoot, ZAP, God's Eye View): iniciar, detener, abrir, logs | ✅ |
 | Dashboard: gráficos de actividad, historial de trabajos filtrable, actividad de auditoría | ✅ |
 | Scope Guard: proyectos con objetivos autorizados, límites de rango, auditoría de denegaciones | ✅ |
-| Nmap: 4 perfiles cerrados (descubrimiento, puertos, servicios, SO) con resultados parseados | ✅ por API · interfaz en Fase 4 |
+| Network Scanner: Nmap (4 perfiles), RustScan, L0p4Map e importación de resultados; hosts, puertos, topología lógica, comparación e historial | ✅ |
 | Interfaz: login, Dashboard, Tool Manager, Settings (claves, usuarios, auditoría), proyectos y alcance | ✅ |
-| Módulos OSINT, IP, Network, Web, CTI, Geo, DNS, Forensics, Utilities | ⏳ Fase 4 (la página muestra qué incluirá y el estado de sus herramientas) |
+| IP Intelligence: RDAP, IPinfo, Shodan InternetDB, Tor, AbuseIPDB, VirusTotal, OTX; mapa offline; caché e historial | ✅ |
+| DNS & Domains: registros, SPF/DMARC/CAA, DNSSEC, RDAP, crt.sh, certificado TLS, Subfinder | ✅ |
+| OSINT: Sherlock, theHarvester (pasivo), Photon (con alcance), SpiderFoot y OSINT Framework como servicios locales | ✅ (Recon-ng, Amass, grafo de relaciones: pendientes) |
+| Threat Intelligence: IOC en abuse.ch (ThreatFox, URLhaus, MalwareBazaar), OTX, VirusTotal, AbuseIPDB, MISP y OpenCTI propios; MITRE ATT&CK local | ✅ |
+| Web Security: Nuclei (sin plantillas intrusivas), Nikto, OWASP ZAP (spider/pasivo; activo con confirmación) y Shannon (análisis; explotación con doble confirmación) | ✅ |
+| Geo Intelligence: God's Eye View como servicio local (con comprobación de Node y claves de Ajustes) y mapa propio de IP investigadas e IOC por país | ✅ |
+| File Forensics: tipo real, hashes, ExifTool, PE/ELF, indicadores y reputación del hash; el fichero nunca se ejecuta y se borra tras el análisis | ✅ |
+| Utilities: hashes, Base64/hex, subredes IPv4/IPv6, DNS, cabeceras HTTP y TLS, JWT, regex, contraseñas, timestamps, analizador de URL | ✅ |
 | Informes PDF/HTML/JSON/CSV | ⏳ Fase 5 |
 
 ## Instalación (Kali / Debian / Ubuntu)

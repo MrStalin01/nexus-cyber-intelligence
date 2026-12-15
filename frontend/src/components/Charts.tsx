@@ -81,14 +81,14 @@ export function StackedBars({ data, series, height = 180 }: {
   );
 }
 
-export function HBars({ data, color = "var(--color-accent)", max: maxItems = 8 }: {
-  data: { label: string; value: number }[]; color?: string; max?: number;
+export function HBars({ data, color = "var(--color-accent)", max: maxItems = 8, label = "Trabajos por herramienta" }: {
+  data: { label: string; value: number }[]; color?: string; max?: number; label?: string;
 }) {
   const rows = data.slice(0, maxItems);
   const max = Math.max(1, ...rows.map((r) => r.value));
   if (rows.length === 0) return <p className="text-sm text-muted">Sin datos.</p>;
   return (
-    <ul className="space-y-2" aria-label="Trabajos por herramienta">
+    <ul className="space-y-2" aria-label={label}>
       {rows.map((r) => (
         <li key={r.label} className="group grid grid-cols-[7rem_1fr_2.5rem] items-center gap-2 text-sm" title={`${r.label}: ${r.value}`}>
           <span className="truncate text-muted group-hover:text-text">{r.label}</span>

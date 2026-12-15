@@ -51,7 +51,8 @@ guiones, comodines, listas, espacios y metacaracteres.
 ## Trabajos
 | Método | Ruta | Rol | Descripción |
 |---|---|---|---|
-| POST | `/api/jobs` | analyst | `{tool_id, action_id, params, project_id}`. Comprueba disponibilidad, parámetros, alcance y privilegios |
+| POST | `/api/jobs` | analyst | `{tool_id, action_id, params, project_id}`. Comprueba disponibilidad, parámetros, alcance y privilegios. OSINT: `sherlock/username {username, timeout}`, `theharvester/passive {domain, sources, limit}` (sin proyecto), `photon/crawl {url, level, threads, delay, timeout}` (proyecto y alcance obligatorios). Web: `nuclei/scan {url, profile, severity, rate_limit}`, `nuclei/update_templates`, `nikto/scan {url, profile, maxtime_min, pause_s}`, `zap/spider` y `zap/active {url, max_minutes, max_depth, confirm_active}` (ZAP en marcha), `shannon/analysis` y `shannon/exploit {url, repo, description, confirm_authorization, confirm_text}` |
+| POST | `/api/jobs/import` | analyst | `{tool_id: nmap\|l0p4map\|rustscan, project_id, filename, content}`: importa la salida de una ejecución externa (sin tráfico) |
 | GET | `/api/jobs?status=&tool_id=&project_id=` | viewer | Historial |
 | GET | `/api/jobs/{id}` | viewer | Detalle con `command` exacto, `result` y `error` |
 | GET | `/api/jobs/{id}/log` | viewer | Salida de la herramienta |
@@ -70,6 +71,35 @@ POST /api/jobs
 | Método | Ruta | Rol | Descripción |
 |---|---|---|---|
 | GET | `/api/settings/providers` | viewer | Catálogo con estado (nunca devuelve la clave, sólo los 4 últimos caracteres) |
-| PUT | `/api/settings/providers/{id}` | admin | `{api_key, test=true}`; cifra, guarda y prueba |
+| PUT | `/api/settings/providers/{id}` | admin | `{api_key, test=true}` (MISP/OpenCTI: además `url` y `verify_tls`); cifra, guarda y prueba |
 | POST | `/api/settings/providers/{id}/test` | analyst | Repite la prueba real |
 | DELETE | `/api/settings/providers/{id}` | admin | Elimina la clave |
+
+
+## IP Intelligence
+
+| Método | Ruta | Rol | Descripción |
+|---|---|---|---|
+| POST | `/api/intel/ip` | analyst | `{ip, refresh?, sources?}`. Clasificación, DNS inverso y fuentes (caché 24 h). IP no pública: no se consulta fuera |
+| GET | `/api/intel/ip/history` | viewer | IP consultadas, con país, organización y puntuación de abuso si existen |
+| GET | `/api/intel/ip/{ip}` | viewer | Sólo datos guardados (no consulta fuentes) |
+| GET | `/api/intel/sources` | viewer | Fuentes y si tienen clave configurada |
+| POST | `/api/intel/domain` | analyst | `{domain, refresh?, sources?}`: DNS, RDAP, crt.sh, TLS (caché 24 h) |
+| GET | `/api/intel/domain/history` | viewer | Dominios consultados |
+| GET | `/api/intel/domain/{domain}` | viewer | Sólo datos guardados |
+| POST | `/api/intel/threat` | analyst | `{indicator, refresh?, sources?}`: IP, dominio, URL o hash en ThreatFox, URLhaus, MalwareBazaar, OTX, VirusTotal, AbuseIPDB, MISP, OpenCTI (caché 24 h) |
+| GET | `/api/intel/threat/sources` | viewer | Fuentes CTI, tipos admitidos y si tienen clave |
+| GET | `/api/intel/threat/history` | viewer | Indicadores consultados con su resultado |
+| GET | `/api/intel/threat/lookup?indicator=` | viewer | Sólo datos guardados |
+| GET | `/api/intel/attack` | viewer | Estado del dataset ATT&CK (versión, fecha, origen, licencia) |
+| POST | `/api/intel/attack/download` | admin | Sin `confirm`: devuelve el plan. Con `{confirm: true}`: descarga el bundle oficial y genera el índice |
+| GET | `/api/intel/attack/matrix` | viewer | Tácticas con sus técnicas |
+| GET | `/api/intel/attack/techniques?q=&tactic=` · `/techniques/{id}` | viewer | Búsqueda y ficha de técnica (grupos, software, mitigaciones) |
+| GET | `/api/intel/attack/groups?q=` · `/groups/{id}` | viewer | Grupos y sus técnicas |
+| POST | `/api/forensics/analyze` | analyst | multipart `file`: análisis estático (el fichero se borra al terminar; máx. `NEXUS_FORENSICS_MAX_MB`) |
+| GET | `/api/forensics?sha256=` · `/api/forensics/{id}` | viewer | Historial de análisis y detalle |
+| DELETE | `/api/forensics/{id}` | analyst | Borra un análisis (auditado) |
+| POST | `/api/utils/http` | analyst | `{url, project_id?}`: cabeceras y análisis de seguridad; destinos internos sólo con proyecto que los autorice |
+| POST | `/api/utils/tls` | analyst | `{host, port?, project_id?}`: certificado TLS |
+| POST | `/api/utils/dns` | analyst | `{name, rtype}`: una consulta DNS (PTR automático para IP) |
+| GET | `/api/intel/geo` | viewer | Capa geográfica con lo ya guardado: IP con coordenadas de IPinfo, veredicto IOC, recuento por país, IOC IP sin geolocalizar, fuente y fechas. No consulta nada |

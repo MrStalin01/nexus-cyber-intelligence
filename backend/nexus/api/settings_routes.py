@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from urllib.parse import urlparse
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -20,12 +23,15 @@ router = APIRouter(prefix="/api/settings/providers", tags=["settings"])
 class KeyIn(BaseModel):
     api_key: str = Field(..., min_length=4, max_length=4096)
     test: bool = True
+    # Sólo para instancias propias (MISP, OpenCTI): URL base y si se verifica su certificado TLS.
+    url: str | None = Field(None, max_length=500)
+    verify_tls: bool = True
 
 
 def _out(pid: str, s: ApiSecret | None) -> dict:
     p = PROVIDERS[pid]
     return {"id": p.id, "name": p.name, "category": p.category, "used_by": p.used_by, "docs": p.docs,
-            "signup": p.signup, "free_tier": p.free_tier, "testable": p.test is not None, "notes": p.notes,
+            "signup": p.signup, "free_tier": p.free_tier, "testable": p.test is not None, "notes": p.notes, "fields": p.fields,
             "configured": s is not None, "hint": s.hint if s else None,
             "updated_at": s.updated_at if s else None, "last_test_at": s.last_test_at if s else None,
             "last_test_ok": s.last_test_ok if s else None, "last_test_message": s.last_test_message if s else None}
@@ -55,11 +61,19 @@ async def set_key(provider_id: str, body: KeyIn, request: Request, admin: Curren
     if provider_id not in PROVIDERS:
         raise HTTPException(404, "Proveedor desconocido.")
     key = body.api_key.strip()
+    hint = mask_hint(key)
+    if "url" in PROVIDERS[provider_id].fields:
+        url = (body.url or "").strip().rstrip("/")
+        u = urlparse(url)
+        if u.scheme not in ("http", "https") or not u.hostname or u.username or u.password or u.query or u.fragment:
+            raise HTTPException(422, "Indica la URL base de la instancia, p. ej. https://misp.mi-empresa.local")
+        key = json.dumps({"url": url, "api_key": key, "verify_tls": body.verify_tls})
+        hint = f"{url} · {hint}" + ("" if body.verify_tls else " · TLS sin verificar")
     s = (await db.execute(select(ApiSecret).where(ApiSecret.provider == provider_id))).scalar_one_or_none()
     if s is None:
         s = ApiSecret(provider=provider_id, ciphertext="", hint="")
         db.add(s)
-    s.ciphertext, s.hint, s.updated_at = request.app.state.cipher.encrypt(key), mask_hint(key), utcnow()
+    s.ciphertext, s.hint, s.updated_at = request.app.state.cipher.encrypt(key), hint[:300], utcnow()
     s.last_test_at = s.last_test_ok = s.last_test_message = None
     await db.commit()
     await audit(db, "secrets.set", username=admin.username, target=provider_id, ip=client_ip(request))

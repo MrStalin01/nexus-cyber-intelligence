@@ -12,7 +12,8 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from nexus import __version__
-from nexus.api import auth_routes, jobs_routes, projects_routes, settings_routes, system_routes, tools_routes
+from nexus.api import (auth_routes, forensics_routes, intel_routes, jobs_routes, projects_routes, settings_routes, system_routes,
+                       tools_routes, utils_routes)
 from nexus.config import REPO_ROOT, Settings, get_settings
 from nexus.core.secrets_store import SecretCipher, load_or_create_master_key
 from nexus.db.session import get_engine, init_engine, run_migrations
@@ -20,6 +21,7 @@ from nexus.jobs.hub import EventHub
 from nexus.jobs.manager import JobManager
 from nexus.logging_setup import setup_logging
 from nexus.tools.registry import ToolRegistry
+from nexus.intel.attack import AttackStore
 from nexus.tools.services import ServiceManager
 
 log = logging.getLogger("nexus")
@@ -46,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.jobs = JobManager(settings, registry, app.state.hub)
         await app.state.jobs.start()
         app.state.services = ServiceManager(settings)
+        app.state.attack = AttackStore(settings.data_dir)
         log.info("NEXUS %s listo en http://%s:%d", __version__, settings.host, settings.port)
         try:
             yield
@@ -81,7 +84,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse({"detail": "Error interno del servidor. Consulte data/logs/nexus.log."}, status_code=500)
 
     for r in (system_routes.router, auth_routes.router, auth_routes.users_router, tools_routes.router,
-              projects_routes.router, jobs_routes.router, settings_routes.router):
+              projects_routes.router, jobs_routes.router, settings_routes.router, intel_routes.router, forensics_routes.router,
+              utils_routes.router):
         app.include_router(r)
 
     _mount_frontend(app, REPO_ROOT / "frontend" / "dist")

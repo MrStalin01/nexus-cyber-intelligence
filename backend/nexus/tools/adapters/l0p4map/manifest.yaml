@@ -9,10 +9,14 @@ platforms:
 - linux
 integration:
   mode: cli
-  status: planned
-  notes: 'Fase 4: CLI `scan -o json` (Linux). Su CLI usa os.getuid y no funciona en Windows.'
+  status: implemented
+  notes: 'CLI `scan -o json`. Exige root real: si NEXUS no corre como root, se importa su JSON en Network Scanner.'
 executables:
 - l0p4map
+version:
+  args:
+  - --version
+  regex: l0p4map (\d+\.\d+\.\d+)
 install:
   kali:
   - method: venv-git

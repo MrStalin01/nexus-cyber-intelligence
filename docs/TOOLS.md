@@ -25,7 +25,7 @@ Sólo se puede desinstalar lo que instaló NEXUS (tabla `managed_installs`). Lo 
 | `docker` | `docker pull` / `docker rmi` | Docker |
 | `go-release`, `manual` | no automatizados: el plan explica qué hacer | — |
 
-Cada herramienta Python tiene **su propio entorno virtual**: no se mezclan dependencias.
+Cada herramienta Python tiene **su propio entorno virtual**: no se mezclan dependencias. Si el manifiesto indica `python_max` (p. ej. SpiderFoot: `3.12`), el venv se crea con el python3.X más reciente que no lo supere; si no hay ninguno, el plan lo explica en vez de fallar a medias.
 
 ### Tabla por herramienta (Kali · Debian/Ubuntu)
 
@@ -40,9 +40,9 @@ Cada herramienta Python tiene **su propio entorno virtual**: no se mezclan depen
 | theHarvester | apt `theharvester` | venv-git | |
 | Sherlock | apt `sherlock` | venv-pip `sherlock-project` | |
 | Recon-ng | apt `recon-ng` | venv-git | |
-| SpiderFoot | apt `spiderfoot` | venv-git | sí (127.0.0.1:5001) |
+| SpiderFoot | apt `spiderfoot` | venv-git (Python ≤ 3.12) | sí (127.0.0.1:5001) |
 | Photon | venv-git | venv-git | |
-| OSINT Framework | git | git | |
+| OSINT Framework | git | git | sí (127.0.0.1:4181, servidor HTTP de Python) |
 | Maltego | apt `maltego` | manual (descarga oficial) | |
 | OWASP ZAP | apt `zaproxy` | manual | sí (127.0.0.1:8090, clave API local) |
 | Nikto | apt `nikto` | apt `nikto` | |
@@ -79,4 +79,4 @@ En el detalle de la herramienta: **Iniciar / Detener / Abrir / Logs** (rol anali
 - Se lanzan sin shell, en su propio grupo de procesos; al detener NEXUS se detienen todos.
 - Log en `data/services/<id>.log` (la clave de ZAP aparece enmascarada).
 - ZAP usa una clave API aleatoria guardada en `data/zap.key` (permisos 600).
-- God's Eye View envía `X-Frame-Options: DENY`, así que se abre en una ventana aparte, no embebido.
+- God's Eye View envía `X-Frame-Options: DENY`, así que se abre en una ventana aparte, no embebido. Exige Node 24.14+ o 26.x (NEXUS lo comprueba antes de instalar y de arrancar; en Kali instala Node desde nodejs.org o nvm). Las claves de AISStream y Cesium ion guardadas en Ajustes se le pasan como variables de entorno; las demás se ponen en su panel «POWER UP».

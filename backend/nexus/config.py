@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     job_default_timeout_s: int = 3600
     job_max_output_bytes: int = 50 * 1024 * 1024
     job_memory_limit_mb: int = 2048
+    forensics_max_mb: int = 200  # tamaño máximo de fichero para File Forensics
 
     # Scope guard: tamaño máximo de rango por objetivo
     max_private_prefix_v4: int = 16  # /16 como mucho en redes privadas

@@ -8,7 +8,8 @@ platforms:
 - linux
 integration:
   mode: cli
-  status: planned
+  status: implemented
+  notes: 'Sólo fuentes pasivas; nunca opciones activas.'
 executables:
 - theHarvester
 - theharvester

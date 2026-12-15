@@ -8,7 +8,8 @@ platforms:
 - linux
 integration:
   mode: cli
-  status: planned
+  status: implemented
+  notes: 'Acción activa: sólo URLs autorizadas. Perfil seguro por defecto (sin DoS ni subida de ficheros en ningún perfil).'
 executables:
 - nikto
 version:

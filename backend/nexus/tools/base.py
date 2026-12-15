@@ -70,6 +70,8 @@ class InstallStep(BaseModel):
     notes: str | None = None
     requires_root: bool = False
     entrypoint: EntryPoint | None = None
+    # venv-git/venv-pip: versión máxima de Python admitida por las dependencias fijadas de la herramienta (p. ej. "3.12").
+    python_max: str | None = Field(None, pattern=r"^3\.\d{1,2}$")
 
 
 class IntegrationSpec(BaseModel):
@@ -82,12 +84,16 @@ class ServiceSpec(BaseModel):
     health_url: str | None = None
     open_url: str | None = None
     default_port: int | None = None
-    # Orden de arranque. Marcadores admitidos: {exe} ejecutable detectado, {src} checkout gestionado,
+    # Orden de arranque. Marcadores admitidos: {exe} ejecutable detectado, {src} checkout gestionado, {python} intérprete de NEXUS,
     # {zap_key} clave API local de ZAP. Nunca se añade nada procedente del usuario.
     start: list[str] = Field(default_factory=list)
     cwd: Literal["src", "data"] | None = None
     env: dict[str, str] = Field(default_factory=dict)
     needs_node: bool = False
+    # Rango de versiones de Node exigido por la herramienta (copiado de su package.json "engines"), p. ej. ">=24.14.0 <25 || >=26 <27".
+    node_engines: str | None = None
+    # Variables de entorno que se rellenan con claves guardadas (cifradas) en Ajustes: {VARIABLE: id_proveedor}.
+    secret_env: dict[str, str] = Field(default_factory=dict)
 
 
 class ToolManifest(BaseModel):
@@ -144,6 +150,9 @@ class ActionSpec:
     timeout_s: int = 3600
     requires_privileges: bool = False
     extra: dict[str, Any] = field(default_factory=dict)
+    # Límite de memoria virtual (RLIMIT_AS) del proceso. Node.js y la JVM reservan mucho espacio de direcciones y no
+    # arrancan con él: esas acciones lo desactivan (siguen teniendo tiempo máximo y cancelación).
+    memory_limit: bool = True
 
 
 class ToolStatus(BaseModel):
@@ -230,6 +239,21 @@ class ToolAdapter:
 
     def parse_progress(self, line: str) -> int | None:
         return None
+
+    def authorize(self, action: "ActionSpec", params: BaseModel, decision: Any) -> str | None:
+        """Comprobación adicional tras el Scope Guard (p. ej. negar pruebas intrusivas contra objetivos de producción).
+        Devuelve el motivo de denegación o None."""
+        return None
+
+    def cleanup_command(self, action: "ActionSpec", params: BaseModel, ctx: "JobContext") -> list[str] | None:
+        """Orden que se ejecuta si el trabajo se cancela o agota el tiempo (p. ej. detener contenedores que la
+        herramienta lanzó por su cuenta). None si no hace falta."""
+        return None
+
+    def implicit_targets(self, action: ActionSpec, params: BaseModel) -> list[tuple[str, str]]:
+        """Hosts que la herramienta contacta por su cuenta además del objetivo pedido: (host, motivo).
+        Cada uno debe estar también dentro del alcance autorizado."""
+        return []
 
     def parse_result(self, action: ActionSpec, params: BaseModel, ctx: JobContext, exit_code: int) -> dict[str, Any]:
         return {}

@@ -9,7 +9,8 @@ platforms:
 - windows
 integration:
   mode: service
-  status: planned
+  status: implemented
+  notes: Daemon local en 127.0.0.1:8090 con clave API propia. Spider + pasivo por defecto; activo con confirmación y nunca contra producción.
 executables:
 - zaproxy
 install:

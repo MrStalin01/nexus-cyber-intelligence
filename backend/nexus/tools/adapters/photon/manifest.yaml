@@ -9,8 +9,8 @@ platforms:
 - windows
 integration:
   mode: cli
-  status: planned
-  notes: 'Acción activa: sólo objetivos autorizados.'
+  status: implemented
+  notes: 'Acción activa: sólo URLs autorizadas en el proyecto.'
 executables:
 - photon
 install:
